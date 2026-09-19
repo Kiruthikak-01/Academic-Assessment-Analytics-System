@@ -4,6 +4,12 @@ import { AssessmentConfig } from '../types/config';
 import { storageService } from '../services/storageService';
 
 export type NavigationPage = 
+  | 'staff-center'
+  | 'academic-workspace'
+  | 'import-hub'
+  | 'smart-evaluation'
+  | 'outcome-intelligence'
+  | 'reports'
   | 'dashboard'
   | 'excel-workflow'
   | 'direct'
@@ -37,7 +43,7 @@ interface AssessmentContextType {
 const AssessmentContext = createContext<AssessmentContextType | undefined>(undefined);
 
 export const AssessmentProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentPage, setCurrentPage] = useState<NavigationPage>('dashboard');
+  const [currentPage, setCurrentPage] = useState<NavigationPage>('staff-center');
   const [history, setHistory] = useState<HistoryRecord[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [config, setConfig] = useState<AssessmentConfig>(storageService.getConfig());

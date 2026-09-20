@@ -7,6 +7,7 @@ import type {
 } from '../types/importHub';
 
 import { importHubService } from '../services/importHubService';
+import { useAssessment } from '../context/AssessmentContext';
 
 import { AssessmentHubHome } from '../components/importHub/AssessmentHubHome';
 import { AssessmentUploadWizard } from '../components/importHub/AssessmentUploadWizard';
@@ -62,9 +63,16 @@ const DEFAULT_SESSIONS: ClassSession[] = [
 ];
 
 export const AssessmentImportHubPage: React.FC = () => {
+  const { activeSession } = useAssessment();
   // Session state
   const [sessions, setSessions] = useState<ClassSession[]>(DEFAULT_SESSIONS);
-  const [selectedSession, setSelectedSession] = useState<ClassSession | null>(DEFAULT_SESSIONS[0]);
+  const [selectedSession, setSelectedSession] = useState<ClassSession | null>(activeSession || DEFAULT_SESSIONS[0]);
+
+  useEffect(() => {
+    if (activeSession) {
+      setSelectedSession(activeSession);
+    }
+  }, [activeSession]);
 
   // Status map of 5 assessment types for active session
   const [statusMap, setStatusMap] = useState<AssessmentStatusMap>({

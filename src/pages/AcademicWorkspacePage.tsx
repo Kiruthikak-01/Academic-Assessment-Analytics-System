@@ -83,7 +83,7 @@ const generateMockStudents = (count: number = 64): ClassStudent[] => {
 };
 
 export const AcademicWorkspacePage: React.FC = () => {
-  const { setCurrentPage } = useAssessment();
+  const { setCurrentPage, setActiveSession } = useAssessment();
 
   const [sessions, setSessions] = useState<ClassSession[]>(DEFAULT_SESSIONS);
   const [selectedSession, setSelectedSession] = useState<ClassSession | null>(DEFAULT_SESSIONS[0]);
@@ -103,16 +103,19 @@ export const AcademicWorkspacePage: React.FC = () => {
       if (Array.isArray(data) && data.length > 0) {
         setSessions(data);
         setSelectedSession(data[0]);
+        setActiveSession(data[0]);
         loadStudents(data[0].id);
       } else {
         setSessions(DEFAULT_SESSIONS);
         setSelectedSession(DEFAULT_SESSIONS[0]);
+        setActiveSession(DEFAULT_SESSIONS[0]);
         setStudents(generateMockStudents(64));
       }
     } catch (err) {
       console.warn('Backend connection fallback:', err);
       setSessions(DEFAULT_SESSIONS);
       setSelectedSession(DEFAULT_SESSIONS[0]);
+      setActiveSession(DEFAULT_SESSIONS[0]);
       setStudents(generateMockStudents(64));
     }
   };
@@ -133,6 +136,7 @@ export const AcademicWorkspacePage: React.FC = () => {
 
   const handleSelectSession = (session: ClassSession) => {
     setSelectedSession(session);
+    setActiveSession(session);
     loadStudents(session.id);
   };
 

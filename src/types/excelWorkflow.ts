@@ -117,6 +117,19 @@ export interface ValidationReport {
   isValid: boolean;
 }
 
+export type COPOMatrixConfig = Record<string, Record<string, number>>; // key: CO (CO1..CO5), value: { PO1: 3, PO2: 2, ..., PSO1: 3 }
+
+export interface POAttainmentSummary {
+  poId: string; // PO1..PO12, PSO1..PSO3
+  poName: string;
+  category: 'PO' | 'PSO';
+  totalCorrelatedCOs: number;
+  averageCorrelation: number; // out of 3
+  attainmentLevel: number; // out of 3.0
+  attainmentPercentage: number; // percentage of 3.0 level
+  levelRating: 'HIGH' | 'MODERATE' | 'LOW' | 'UNATTAINED';
+}
+
 export interface CalculationWeightsConfig {
   midsem1InternalWeight: number; // default e.g. 12
   midsem2InternalWeight: number; // default e.g. 12
@@ -124,6 +137,7 @@ export interface CalculationWeightsConfig {
   directWeightPercentage: number; // 80%
   indirectWeightPercentage: number; // 20%
   coCutoffPercentage: number; // 50%
+  copoMatrix?: COPOMatrixConfig;
 }
 
 export interface StudentCalculatedResult {
@@ -184,5 +198,6 @@ export interface ConsolidatedCalculationOutput {
   weightsConfig: CalculationWeightsConfig;
   studentResults: StudentCalculatedResult[];
   coAttainments: COAttainmentSummary[];
+  poAttainments: POAttainmentSummary[];
   calculatedAt: string;
 }

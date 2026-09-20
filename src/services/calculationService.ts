@@ -171,8 +171,79 @@ import {
   ParsedFeedbackFile,
   StudentCalculatedResult,
   COAttainmentSummary,
-  ConsolidatedCalculationOutput
+  ConsolidatedCalculationOutput,
+  POAttainmentSummary,
+  COPOMatrixConfig
 } from '../types/excelWorkflow';
+
+export const defaultPOList: { id: string; name: string; category: 'PO' | 'PSO' }[] = [
+  { id: 'PO1', name: 'Engineering Knowledge', category: 'PO' },
+  { id: 'PO2', name: 'Problem Analysis', category: 'PO' },
+  { id: 'PO3', name: 'Design/Development of Solutions', category: 'PO' },
+  { id: 'PO4', name: 'Conduct Investigations of Complex Problems', category: 'PO' },
+  { id: 'PO5', name: 'Modern Tool Usage', category: 'PO' },
+  { id: 'PO6', name: 'The Engineer and Society', category: 'PO' },
+  { id: 'PO7', name: 'Environment and Sustainability', category: 'PO' },
+  { id: 'PO8', name: 'Ethics', category: 'PO' },
+  { id: 'PO9', name: 'Individual and Team Work', category: 'PO' },
+  { id: 'PO10', name: 'Communication', category: 'PO' },
+  { id: 'PO11', name: 'Project Management and Finance', category: 'PO' },
+  { id: 'PO12', name: 'Life-long Learning', category: 'PO' },
+  { id: 'PSO1', name: 'Domain Specific Technical Expertise', category: 'PSO' },
+  { id: 'PSO2', name: 'Software System Design & Architecture', category: 'PSO' },
+  { id: 'PSO3', name: 'Professional & Entrepreneurial Skills', category: 'PSO' },
+];
+
+export const defaultCOPOMatrix: COPOMatrixConfig = {
+  CO1: { PO1: 3, PO2: 3, PO3: 2, PO4: 1, PO5: 2, PO6: 1, PO7: 1, PO8: 1, PO9: 2, PO10: 2, PO11: 1, PO12: 2, PSO1: 3, PSO2: 2, PSO3: 1 },
+  CO2: { PO1: 3, PO2: 3, PO3: 3, PO4: 2, PO5: 2, PO6: 1, PO7: 1, PO8: 1, PO9: 2, PO10: 2, PO11: 1, PO12: 2, PSO1: 3, PSO2: 3, PSO3: 1 },
+  CO3: { PO1: 3, PO2: 3, PO3: 3, PO4: 3, PO5: 3, PO6: 1, PO7: 1, PO8: 2, PO9: 2, PO10: 2, PO11: 2, PO12: 3, PSO1: 3, PSO2: 3, PSO3: 2 },
+  CO4: { PO1: 3, PO2: 3, PO3: 3, PO4: 3, PO5: 3, PO6: 2, PO7: 1, PO8: 2, PO9: 3, PO10: 2, PO11: 2, PO12: 3, PSO1: 3, PSO2: 3, PSO3: 2 },
+  CO5: { PO1: 3, PO2: 3, PO3: 3, PO4: 3, PO5: 3, PO6: 2, PO7: 2, PO8: 2, PO9: 3, PO10: 3, PO11: 3, PO12: 3, PSO1: 3, PSO2: 3, PSO3: 3 },
+};
+
+/**
+ * Computes PO & PSO Attainment Summary based on CO Attainments and CO-PO Correlation Matrix
+ */
+export function calculatePOAttainments(
+  coAttainments: COAttainmentSummary[],
+  copoMatrix: COPOMatrixConfig = defaultCOPOMatrix
+): POAttainmentSummary[] {
+  return defaultPOList.map(po => {
+    let weightedSum = 0;
+    let sumWeights = 0;
+    let totalCorrelatedCOs = 0;
+
+    coAttainments.forEach(co => {
+      const weight = copoMatrix[co.coId]?.[po.id] || 0;
+      if (weight > 0) {
+        weightedSum += co.finalAttainmentLevel * weight;
+        sumWeights += weight;
+        totalCorrelatedCOs++;
+      }
+    });
+
+    const averageCorrelation = totalCorrelatedCOs > 0 ? Math.round((sumWeights / totalCorrelatedCOs) * 100) / 100 : 0;
+    const attainmentLevel = sumWeights > 0 ? Math.round((weightedSum / sumWeights) * 100) / 100 : 0;
+    const attainmentPercentage = Math.round((attainmentLevel / 3.0) * 100);
+
+    let levelRating: 'HIGH' | 'MODERATE' | 'LOW' | 'UNATTAINED' = 'UNATTAINED';
+    if (attainmentLevel >= 2.25) levelRating = 'HIGH';
+    else if (attainmentLevel >= 1.80) levelRating = 'MODERATE';
+    else if (attainmentLevel >= 1.50) levelRating = 'LOW';
+
+    return {
+      poId: po.id,
+      poName: po.name,
+      category: po.category,
+      totalCorrelatedCOs,
+      averageCorrelation,
+      attainmentLevel,
+      attainmentPercentage,
+      levelRating
+    };
+  });
+}
 
 /**
  * Computes complete Student Marks + CO Attainments for the Excel Workflow
@@ -396,11 +467,16 @@ export function runConsolidatedCalculation(
     };
   });
 
+  // Calculate PO & PSO Attainments
+  const matrixToUse = weightsConfig.copoMatrix || defaultCOPOMatrix;
+  const poAttainments = calculatePOAttainments(coAttainments, matrixToUse);
+
   return {
     courseSetup,
-    weightsConfig,
+    weightsConfig: { ...weightsConfig, copoMatrix: matrixToUse },
     studentResults,
     coAttainments,
+    poAttainments,
     calculatedAt: new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString()
   };
 }

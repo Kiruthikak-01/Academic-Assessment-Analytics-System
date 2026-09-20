@@ -117,7 +117,7 @@ export const ExcelWorkflowPage: React.FC = () => {
   const [selectedStudentAudit, setSelectedStudentAudit] = useState<StudentCalculatedResult | null>(null);
 
   // Active Results Tab
-  const [activeResultTab, setActiveResultTab] = useState<'STUDENT_RESULTS' | 'CO_RESULTS'>('STUDENT_RESULTS');
+  const [activeResultTab, setActiveResultTab] = useState<'STUDENT_RESULTS' | 'CO_RESULTS' | 'PO_RESULTS'>('STUDENT_RESULTS');
 
   // Handle Excel Upload File change
   const handleFileUpload = async (
@@ -944,6 +944,16 @@ export const ExcelWorkflowPage: React.FC = () => {
             >
               CO Attainment Matrix (CO1 - CO5)
             </button>
+            <button
+              onClick={() => setActiveResultTab('PO_RESULTS')}
+              className={`px-5 py-3 font-bold text-sm border-b-2 transition-all ${
+                activeResultTab === 'PO_RESULTS'
+                  ? 'border-brand-600 text-brand-600'
+                  : 'border-transparent text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              PO / PSO Attainment Summary ({calculationResult.poAttainments?.length || 15})
+            </button>
           </div>
 
           {/* TAB 1: STUDENT RESULTS TABLE */}
@@ -1032,6 +1042,62 @@ export const ExcelWorkflowPage: React.FC = () => {
                         <td className="p-3 text-center font-black text-emerald-900 bg-emerald-50/60 border-r border-slate-200 text-sm">{c.finalAttainmentPercentage}%</td>
                         <td className="p-3 text-center font-black text-emerald-800 bg-emerald-100 text-sm">
                           {c.finalAttainmentLevel} / 3.0
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
+
+          {/* TAB 3: PO / PSO ATTAINMENT SUMMARY */}
+          {activeResultTab === 'PO_RESULTS' && calculationResult.poAttainments && (
+            <Card className="p-4 space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                <div>
+                  <h4 className="font-bold text-slate-900 text-sm">Program Outcomes (PO1-PO12) & PSOs Attainment Roll-up</h4>
+                  <p className="text-xs text-slate-500">Calculated using CO-PO Correlation Matrix weights and Final CO Levels (0 - 3.0 scale)</p>
+                </div>
+                <Badge variant="brand">Calculation Core Engine</Badge>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse border border-slate-200">
+                  <thead>
+                    <tr className="bg-slate-900 text-white font-bold">
+                      <th className="p-3 border-r border-slate-800">Outcome ID</th>
+                      <th className="p-3 border-r border-slate-800">Outcome Name</th>
+                      <th className="p-3 border-r border-slate-800 text-center">Category</th>
+                      <th className="p-3 border-r border-slate-800 text-center">Correlated COs</th>
+                      <th className="p-3 border-r border-slate-800 text-center">Avg Weight (1-3)</th>
+                      <th className="p-3 border-r border-slate-800 text-center bg-brand-800 text-brand-100 font-extrabold">Attainment Level (0-3.0)</th>
+                      <th className="p-3 border-r border-slate-800 text-center bg-emerald-800 text-emerald-100 font-extrabold">Attainment %</th>
+                      <th className="p-3 text-center">Rating</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 bg-white">
+                    {calculationResult.poAttainments.map(p => (
+                      <tr key={p.poId} className="hover:bg-slate-50">
+                        <td className="p-3 font-black text-brand-800 border-r border-slate-200">{p.poId}</td>
+                        <td className="p-3 font-semibold text-slate-800 border-r border-slate-200">{p.poName}</td>
+                        <td className="p-3 text-center border-r border-slate-200">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${p.category === 'PO' ? 'bg-sky-100 text-sky-800' : 'bg-purple-100 text-purple-800'}`}>
+                            {p.category}
+                          </span>
+                        </td>
+                        <td className="p-3 text-center border-r border-slate-200 font-semibold">{p.totalCorrelatedCOs} COs</td>
+                        <td className="p-3 text-center border-r border-slate-200 font-mono">{p.averageCorrelation}</td>
+                        <td className="p-3 text-center font-black text-brand-900 bg-brand-50/60 border-r border-slate-200 text-sm">
+                          {p.attainmentLevel} / 3.0
+                        </td>
+                        <td className="p-3 text-center font-black text-emerald-900 bg-emerald-50/60 border-r border-slate-200 text-sm">
+                          {p.attainmentPercentage}%
+                        </td>
+                        <td className="p-3 text-center">
+                          <Badge variant={p.levelRating === 'HIGH' ? 'success' : p.levelRating === 'MODERATE' ? 'info' : p.levelRating === 'LOW' ? 'warning' : 'danger'}>
+                            {p.levelRating}
+                          </Badge>
                         </td>
                       </tr>
                     ))}

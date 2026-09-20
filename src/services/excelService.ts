@@ -509,18 +509,37 @@ export const generateConsolidatedExcelWorkbook = (output: ConsolidatedCalculatio
   const wsFinal = XLSX.utils.json_to_sheet(finalCOData);
   XLSX.utils.book_append_sheet(wb, wsFinal, 'Final CO');
 
-  // SHEET 9: CO-PO / PSO Mapping
-  const copoData = output.coAttainments.map(c => ({
-    'CO': c.coId,
-    'PO1': (c.finalAttainmentLevel * 0.9).toFixed(2),
-    'PO2': (c.finalAttainmentLevel * 0.85).toFixed(2),
-    'PO3': (c.finalAttainmentLevel * 0.8).toFixed(2),
-    'PO4': (c.finalAttainmentLevel * 0.75).toFixed(2),
-    'PSO1': (c.finalAttainmentLevel * 0.95).toFixed(2),
-    'PSO2': (c.finalAttainmentLevel * 0.9).toFixed(2),
-  }));
+  // SHEET 9: CO-PO / PSO Correlation Matrix
+  const copoMatrix = output.weightsConfig.copoMatrix || {};
+  const copoData = output.coAttainments.map(c => {
+    const row: Record<string, any> = {
+      'Course Outcome': c.coId,
+      'Final CO Level (0-3)': c.finalAttainmentLevel
+    };
+    const coMatrix = copoMatrix[c.coId] || {};
+    ['PO1','PO2','PO3','PO4','PO5','PO6','PO7','PO8','PO9','PO10','PO11','PO12','PSO1','PSO2','PSO3'].forEach(p => {
+      row[p] = coMatrix[p] ?? 0;
+    });
+    return row;
+  });
   const wsCopo = XLSX.utils.json_to_sheet(copoData);
-  XLSX.utils.book_append_sheet(wb, wsCopo, 'CO-PO & PSO Mapping');
+  XLSX.utils.book_append_sheet(wb, wsCopo, 'CO-PO Matrix');
+
+  // SHEET 10: Final PO & PSO Attainment Summary
+  if (output.poAttainments && output.poAttainments.length > 0) {
+    const poAttainmentData = output.poAttainments.map(p => ({
+      'Outcome ID': p.poId,
+      'Outcome Description': p.poName,
+      'Category': p.category,
+      'Correlated COs Count': p.totalCorrelatedCOs,
+      'Average Correlation Weight': p.averageCorrelation,
+      'Attainment Level (0-3.0)': p.attainmentLevel,
+      'Attainment %': `${p.attainmentPercentage}%`,
+      'Rating': p.levelRating
+    }));
+    const wsPO = XLSX.utils.json_to_sheet(poAttainmentData);
+    XLSX.utils.book_append_sheet(wb, wsPO, 'PO-PSO Attainment Summary');
+  }
 
   // Generate binary output and download file
   const fileName = `MarkFlow_${output.courseSetup.courseCode}_Consolidated_Assessment_${new Date().toISOString().split('T')[0]}.xlsx`;

@@ -2,8 +2,15 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Student, HistoryRecord } from '../types/assessment';
 import { AssessmentConfig } from '../types/config';
 import { storageService } from '../services/storageService';
+import type { ClassSession } from '../types/importHub';
 
 export type NavigationPage = 
+  | 'staff-center'
+  | 'academic-workspace'
+  | 'import-hub'
+  | 'smart-evaluation'
+  | 'outcome-intelligence'
+  | 'reports'
   | 'dashboard'
   | 'excel-workflow'
   | 'direct'
@@ -23,6 +30,8 @@ interface AssessmentContextType {
   setSelectedRecord: (record: HistoryRecord | null) => void;
   activeCalcStudent: Student | null;
   setActiveCalcStudent: (student: Student | null) => void;
+  activeSession: ClassSession | null;
+  setActiveSession: (session: ClassSession | null) => void;
   // Actions
   addHistoryRecord: (record: HistoryRecord) => void;
   deleteHistoryRecord: (id: string) => void;
@@ -37,12 +46,13 @@ interface AssessmentContextType {
 const AssessmentContext = createContext<AssessmentContextType | undefined>(undefined);
 
 export const AssessmentProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentPage, setCurrentPage] = useState<NavigationPage>('dashboard');
+  const [currentPage, setCurrentPage] = useState<NavigationPage>('staff-center');
   const [history, setHistory] = useState<HistoryRecord[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [config, setConfig] = useState<AssessmentConfig>(storageService.getConfig());
   const [selectedRecord, setSelectedRecord] = useState<HistoryRecord | null>(null);
   const [activeCalcStudent, setActiveCalcStudent] = useState<Student | null>(null);
+  const [activeSession, setActiveSession] = useState<ClassSession | null>(null);
 
   useEffect(() => {
     setHistory(storageService.getHistory());
@@ -102,6 +112,8 @@ export const AssessmentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setSelectedRecord,
         activeCalcStudent,
         setActiveCalcStudent,
+        activeSession,
+        setActiveSession,
         addHistoryRecord,
         deleteHistoryRecord,
         addOrUpdateStudent,

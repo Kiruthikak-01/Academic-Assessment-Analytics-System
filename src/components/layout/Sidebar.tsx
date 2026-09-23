@@ -69,7 +69,7 @@ export const Sidebar: React.FC = () => {
   ];
 
   return (
-    <aside className="hidden lg:flex lg:flex-col lg:w-72 lg:fixed lg:inset-y-0 bg-slate-950 text-slate-300 z-30 border-r border-slate-800/80 shadow-2xl">
+    <aside className="hidden lg:flex lg:flex-col w-64 lg:fixed lg:inset-y-0 bg-slate-950 text-slate-300 z-30 border-r border-slate-800/80 shadow-2xl">
       {/* CIT Brand Header */}
       <div className="p-5 border-b border-slate-800/80 bg-slate-900/60">
         <div className="flex items-center gap-3">
@@ -123,7 +123,7 @@ export const Sidebar: React.FC = () => {
                 }`}>
                   {item.num}
                 </span>
-                <span className="truncate text-left">{item.label}</span>
+                <span className="text-left leading-tight">{item.label}</span>
               </div>
 
               {item.badge && (

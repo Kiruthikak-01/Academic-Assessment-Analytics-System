@@ -59,7 +59,7 @@ export const AppContent: React.FC = () => {
   }
 
   return (
-    <Layout>
+    <Layout currentUser={currentUser}>
       <NavigationRouter
         currentUser={currentUser}
         onLogout={() => {

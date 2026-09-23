@@ -175,231 +175,167 @@ export const StaffCommandCenterPage: React.FC<StaffCommandCenterPageProps> = ({
         </div>
       </div>
 
-      {/* Staff Profile & Handled Subjects Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Full Staff Details Card (Mail ID omitted per user instruction) */}
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
-              <div className="flex items-center gap-4">
-                {staff.avatarUrl ? (
-                  <img
-                    src={staff.avatarUrl}
-                    alt={displayName}
-                    className="w-14 h-14 rounded-2xl object-cover border-2 border-amber-400 shadow-sm"
-                  />
-                ) : (
-                  <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-900 font-black text-xl flex items-center justify-center border border-amber-300">
-                    {displayName.split(' ').map((n) => n[0]).join('').slice(0, 2) || 'CIT'}
-                  </div>
-                )}
-                <div>
-                  <h3 className="text-lg font-bold text-slate-900">{displayName}</h3>
-                  <p className="text-xs font-bold text-amber-600">{staff.position}</p>
-                </div>
+      {/* Staff Profile Card — Centered */}
+      <div className="max-w-3xl mx-auto w-full bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col gap-4">
+        {/* Card Header: Avatar + Name + Verified Badge */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-4">
+            {staff.avatarUrl ? (
+              <img
+                src={staff.avatarUrl}
+                alt={displayName}
+                className="w-16 h-16 rounded-2xl object-cover border-2 border-amber-400 shadow-sm shrink-0"
+              />
+            ) : (
+              <div className="w-16 h-16 rounded-2xl bg-amber-100 text-amber-900 font-black text-2xl flex items-center justify-center border border-amber-300 shrink-0">
+                {displayName.split(' ').map((n) => n[0]).join('').slice(0, 2) || 'CIT'}
               </div>
-
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <CheckCircle2 className="w-3.5 h-3.5" /> Verified Staff Profile
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
-                <span className="text-slate-400 font-semibold block mb-0.5">Department</span>
-                <span className="text-slate-900 font-bold">{staff.department}</span>
-              </div>
-
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
-                <span className="text-slate-400 font-semibold block mb-0.5">College ID Number</span>
-                <span className="text-slate-900 font-bold font-mono text-amber-700">{staff.collegeIdNumber}</span>
-              </div>
-
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
-                <span className="text-slate-400 font-semibold block mb-0.5 flex items-center gap-1">
-                  <GraduationCap className="w-3.5 h-3.5 text-amber-600" /> Qualification
-                </span>
-                <span className="text-slate-900 font-bold">{staff.qualification}</span>
-              </div>
-
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
-                <span className="text-slate-400 font-semibold block mb-0.5 flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-amber-600" /> Teaching Experience
-                </span>
-                <span className="text-slate-900 font-bold">{staff.experience}</span>
-              </div>
+            )}
+            <div>
+              <h2 className="text-xl font-black text-slate-900">{displayName}</h2>
+              <p className="text-xs font-bold text-amber-600 mt-0.5">{staff.position}</p>
             </div>
           </div>
 
-          <div className="pt-4 mt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => {
-                  setEditForm({
-                    name: staff.name,
-                    position: staff.position,
-                    department: staff.department,
-                    collegeIdNumber: staff.collegeIdNumber,
-                    qualification: staff.qualification,
-                    experience: staff.experience,
-                  });
-                  setShowEditModal(true);
-                }}
-                className="font-bold text-slate-900 hover:text-amber-700 bg-slate-100 hover:bg-amber-50 px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1.5 transition"
-              >
-                <UserCheck className="w-3.5 h-3.5 text-amber-600" /> Edit Profile Details
-              </button>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-center">
+            <CheckCircle2 className="w-3.5 h-3.5" /> Verified Staff Profile
+          </span>
+        </div>
 
-              <button
-                onClick={() => setShowPasswordModal(true)}
-                className="font-bold text-amber-700 hover:underline flex items-center gap-1 px-2 py-1.5"
-              >
-                <KeyRound className="w-3.5 h-3.5" /> Security & Password
-              </button>
-            </div>
+        {/* Staff Detail Fields */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+            <span className="text-slate-400 font-semibold block mb-0.5">Department</span>
+            <span className="text-slate-900 font-bold">{staff.department}</span>
+          </div>
 
-            {onLogout && (
-              <button
-                onClick={onLogout}
-                className="font-bold text-rose-600 hover:text-rose-800 hover:bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200 flex items-center gap-1 transition"
-              >
-                <LogOut className="w-3.5 h-3.5" /> Logout
-              </button>
-            )}
+          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+            <span className="text-slate-400 font-semibold block mb-0.5">College ID Number</span>
+            <span className="text-slate-900 font-bold font-mono text-amber-700">{staff.collegeIdNumber}</span>
+          </div>
+
+          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+            <span className="text-slate-400 font-semibold block mb-0.5 flex items-center gap-1">
+              <GraduationCap className="w-3.5 h-3.5 text-amber-600" /> Qualification
+            </span>
+            <span className="text-slate-900 font-bold">{staff.qualification}</span>
+          </div>
+
+          <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80">
+            <span className="text-slate-400 font-semibold block mb-0.5 flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5 text-amber-600" /> Teaching Experience
+            </span>
+            <span className="text-slate-900 font-bold">{staff.experience}</span>
           </div>
         </div>
 
-        {/* Currently Handling Subjects Quick Summary Card */}
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between">
-          <div className="space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center font-bold">
-                <BookMarked className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">Assigned Courses Summary</h3>
-                <p className="text-xs text-slate-500">Quick access to active subjects</p>
-              </div>
-            </div>
-
-            <div className="space-y-2.5">
-              {staff.handledSubjects.map((sub) => (
-                <div
-                  key={sub.code}
-                  className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3 text-xs"
-                >
-                  <div>
-                    <div className="font-bold text-slate-900 flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-md bg-slate-900 text-amber-400 font-mono text-[11px] font-bold">
-                        {sub.code}
-                      </span>
-                      <span>{sub.name}</span>
-                    </div>
-                    <div className="text-[11px] text-slate-500 mt-1">
-                      {sub.yearSec} • {sub.semester || '5th Semester'}
-                    </div>
-                  </div>
-
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="text-amber-700 hover:bg-amber-50 text-xs font-bold"
-                    onClick={() => setCurrentPage('academic-workspace')}
-                  >
-                    Open
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-4">
-            <Button
-              onClick={() => setCurrentPage('academic-workspace')}
-              className="w-full justify-center bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold rounded-xl py-2.5 border border-amber-400/30"
+        {/* Action Buttons */}
+        <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                setEditForm({
+                  name: staff.name,
+                  position: staff.position,
+                  department: staff.department,
+                  collegeIdNumber: staff.collegeIdNumber,
+                  qualification: staff.qualification,
+                  experience: staff.experience,
+                });
+                setShowEditModal(true);
+              }}
+              className="font-bold text-slate-900 hover:text-amber-700 bg-slate-100 hover:bg-amber-50 px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1.5 transition"
             >
-              Go to Module 2: Academic Workspace
-              <ArrowRight className="w-4 h-4 ml-2" />
-            </Button>
+              <UserCheck className="w-3.5 h-3.5 text-amber-600" /> Edit Profile Details
+            </button>
+
+            <button
+              onClick={() => setShowPasswordModal(true)}
+              className="font-bold text-amber-700 hover:underline flex items-center gap-1 px-2 py-1.5"
+            >
+              <KeyRound className="w-3.5 h-3.5" /> Security & Password
+            </button>
           </div>
+
+          {onLogout && (
+            <button
+              onClick={onLogout}
+              className="font-bold text-rose-600 hover:text-rose-800 hover:bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200 flex items-center gap-1 transition"
+            >
+              <LogOut className="w-3.5 h-3.5" /> Logout
+            </button>
+          )}
         </div>
       </div>
 
-      {/* DETAILED SUBJECTS HANDLING SECTION (AT THE BOTTOM OF PROFILE & STAFF SECTION) */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+      {/* Assigned Courses — Below Staff Card, Centered */}
+      <div className="max-w-3xl mx-auto w-full bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 font-black flex items-center justify-center shadow-xs">
-              <Layers className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center">
+              <BookMarked className="w-4.5 h-4.5" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-slate-900 tracking-tight">
-                Staff Handling Subjects & Course Mapping Details
-              </h2>
-              <p className="text-xs text-slate-500">
-                Detailed list of all subjects handled by {staff.name}, including Course ID, Year, Semester, and Section.
-              </p>
+              <h3 className="text-base font-bold text-slate-900">Assigned Courses</h3>
+              <p className="text-xs text-slate-500">Quick access to your active subjects</p>
             </div>
           </div>
-
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold border border-amber-300">
-            <BookOpen className="w-3.5 h-3.5" /> Total Active Subjects: {staff.handledSubjects.length}
-          </div>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold border border-amber-300">
+            <BookOpen className="w-3.5 h-3.5" /> {staff.handledSubjects.length} Subjects
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {staff.handledSubjects.map((sub, idx) => (
+        <div className="space-y-2.5">
+          {staff.handledSubjects.map((sub) => (
             <div
-              key={sub.code || idx}
-              className="p-4 rounded-xl border border-slate-200 bg-gradient-to-b from-slate-50/50 to-amber-50/30 hover:border-amber-400 transition-all duration-200 space-y-3 flex flex-col justify-between"
+              key={sub.code}
+              className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3 text-xs hover:border-amber-300 transition"
             >
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="px-2.5 py-1 rounded-lg bg-slate-900 text-amber-400 font-mono text-xs font-extrabold shadow-2xs">
+                <div className="font-bold text-slate-900 flex items-center gap-2">
+                  <span className="px-2 py-0.5 rounded-md bg-slate-900 text-amber-400 font-mono text-[11px] font-bold">
                     {sub.code}
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                    {sub.credits || '4 Credits'}
-                  </span>
+                  <span>{sub.name}</span>
                 </div>
-
-                <h3 className="text-sm font-bold text-slate-900 leading-snug">{sub.name}</h3>
-
-                <div className="mt-3 space-y-1.5 text-xs text-slate-600">
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-400 font-medium">Academic Year:</span>
-                    <span className="font-bold text-slate-800">{sub.academicYear || '2025-2026'}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-400 font-medium">Semester:</span>
-                    <span className="font-bold text-slate-800">{sub.semester || '5th Semester'}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-400 font-medium">Handling Year & Section:</span>
-                    <span className="font-bold text-amber-700">{sub.yearSec}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-400 font-medium">Enrolled Students:</span>
-                    <span className="font-bold text-slate-800 flex items-center gap-1">
-                      <Users className="w-3 h-3 text-slate-400" />
-                      {sub.studentCount || 60} Students
-                    </span>
-                  </div>
+                <div className="text-[11px] text-slate-500 mt-1">
+                  {sub.yearSec} • {sub.semester || '5th Semester'}
+                  {sub.credits && <span className="ml-2 text-amber-700 font-semibold">{sub.credits}</span>}
+                  {sub.studentCount && <span className="ml-2">• {sub.studentCount} Students</span>}
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-slate-200/80">
-                <Button
-                  size="sm"
-                  onClick={() => setCurrentPage('academic-workspace')}
-                  className="w-full justify-center bg-white hover:bg-amber-50 text-slate-900 hover:text-amber-800 border border-slate-300 hover:border-amber-400 font-bold text-xs py-1.5"
-                >
-                  Manage Marks in Workspace
-                  <ArrowRight className="w-3.5 h-3.5 ml-1" />
-                </Button>
-              </div>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-amber-700 hover:bg-amber-50 text-xs font-bold shrink-0"
+                onClick={() => setCurrentPage('academic-workspace')}
+              >
+                Open
+              </Button>
             </div>
           ))}
+        </div>
+
+        <div className="pt-2 flex flex-col gap-2">
+          {/* Next button — stacked style matching design reference */}
+          <button
+            onClick={() => setCurrentPage('academic-workspace')}
+            className="w-full flex flex-col items-center justify-center bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-bold rounded-2xl py-4 border border-amber-400/30 shadow-lg transition-all duration-200 group"
+          >
+            <span className="text-sm font-bold tracking-wide text-amber-300">Go to Module 2: Academic Workspace</span>
+            <span className="mt-1 text-lg text-amber-400 group-hover:translate-x-1 transition-transform duration-200">→</span>
+          </button>
+
+          {/* Back / Secondary action */}
+          {onLogout && (
+            <button
+              onClick={onLogout}
+              className="w-full flex items-center justify-center gap-2 text-xs font-bold text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-xl py-2.5 border border-slate-200 transition-all duration-200"
+            >
+              ← Back to Login
+            </button>
+          )}
         </div>
       </div>
 

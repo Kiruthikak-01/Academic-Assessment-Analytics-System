@@ -118,9 +118,6 @@ export const AssessmentHubHome: React.FC<AssessmentHubHomeProps> = ({
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               Excel Ingestion & Validation Hub
             </h1>
-            <p className="text-slate-300 text-sm mt-1 max-w-2xl leading-relaxed">
-              Upload, map, and validate all five core assessment workbooks before handing clean data to Member 3 Smart Evaluation Engine.
-            </p>
           </div>
 
           <div className="flex items-center gap-4 bg-slate-800/80 p-4 rounded-2xl border border-slate-700/80 backdrop-blur-xs">

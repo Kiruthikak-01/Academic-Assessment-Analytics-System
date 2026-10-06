@@ -170,9 +170,6 @@ export const AcademicWorkspacePage: React.FC = () => {
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               Class Session & Student Roster Manager
             </h1>
-            <p className="text-slate-300 text-sm mt-1 max-w-2xl leading-relaxed">
-              Select course subject, academic year, student year, and section to view and configure the enrolled student class list.
-            </p>
           </div>
 
           <div className="flex items-center gap-4 bg-slate-900/80 p-4 rounded-2xl border border-slate-700/80 backdrop-blur-xs">

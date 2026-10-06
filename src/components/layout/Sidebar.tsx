@@ -100,11 +100,6 @@ export const Sidebar: React.FC = () => {
 
       {/* Navigation Modules (1 through 6) */}
       <div className="flex-1 py-5 px-3 space-y-1.5 overflow-y-auto">
-        <div className="px-3 pb-2 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-          <span>System Modules</span>
-          <span className="text-amber-400 font-mono">6 Modules</span>
-        </div>
-
         {navItems.map((item) => {
           const isActive = currentPage === item.id;
           return (
@@ -142,25 +137,6 @@ export const Sidebar: React.FC = () => {
         })}
       </div>
 
-      {/* CIT Footer Info */}
-      <div className="p-4 m-3 rounded-2xl bg-slate-900/80 border border-slate-800/80 text-xs text-slate-400 space-y-1">
-        <div className="flex items-center justify-between font-bold text-slate-200">
-          <span className="flex items-center gap-1 text-amber-400">
-            <Building2 className="w-3.5 h-3.5" /> CIT Coimbatore
-          </span>
-          <a
-            href="https://cit.edu.in/"
-            target="_blank"
-            rel="noreferrer"
-            className="text-[10px] text-blue-400 hover:underline flex items-center gap-0.5"
-          >
-            cit.edu.in <ExternalLink className="w-2.5 h-2.5" />
-          </a>
-        </div>
-        <p className="text-[10px] text-slate-400 leading-relaxed">
-          NBA & NAAC Accredited OBE Attainment Framework.
-        </p>
-      </div>
     </aside>
   );
 };

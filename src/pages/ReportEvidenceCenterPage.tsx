@@ -75,9 +75,6 @@ export const ReportEvidenceCenterPage: React.FC = () => {
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               OBE Calculation Audit Trail & Export Center
             </h1>
-            <p className="text-slate-300 text-sm mt-1 max-w-2xl leading-relaxed">
-              Full student calculation audit trail (Register No → CO → PO), NBA SAR documentation reports, and Excel exports for Coimbatore Institute of Technology (CIT).
-            </p>
           </div>
 
           <div className="flex items-center gap-3">

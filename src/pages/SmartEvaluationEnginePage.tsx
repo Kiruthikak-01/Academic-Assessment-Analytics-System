@@ -106,9 +106,6 @@ export const SmartEvaluationEnginePage: React.FC = () => {
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               CO Attainment & Direct/Indirect Calculator
             </h1>
-            <p className="text-slate-300 text-sm mt-1 max-w-2xl leading-relaxed">
-              Turns stored marks into CO % per assessment, Direct CO Attainment ($40/60$), Indirect CO Survey Attainment, and Final CO ($80/20$).
-            </p>
           </div>
 
           <div className="flex items-center gap-4 bg-slate-900/80 p-4 rounded-2xl border border-slate-700/80 backdrop-blur-xs">

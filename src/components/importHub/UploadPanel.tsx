@@ -87,11 +87,13 @@ export const UploadPanel: React.FC<UploadPanelProps> = ({
     setIsDragOver(false);
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const file = e.dataTransfer.files[0];
-      if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls') || file.name.endsWith('.csv')) {
+      const allowedExtensions = ['.xlsx', '.xls', '.xlsm', '.csv'];
+      const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+      if (allowedExtensions.includes(extension)) {
         setSelectedFile(file);
         onFileSelect(file);
       } else {
-        alert('Please upload a valid Excel (.xlsx, .xls) or CSV file.');
+        alert('Please upload a valid Excel (.xlsx, .xls, .xlsm) or CSV file.');
       }
     }
   };
@@ -99,6 +101,15 @@ export const UploadPanel: React.FC<UploadPanelProps> = ({
   const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       const file = e.target.files[0];
+      const allowedExtensions = ['.xlsx', '.xls', '.xlsm', '.csv'];
+      const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+
+      if (!allowedExtensions.includes(extension)) {
+        alert('Please upload a valid Excel (.xlsx, .xls, .xlsm) or CSV file.');
+        e.target.value = '';
+        return;
+      }
+
       setSelectedFile(file);
       onFileSelect(file);
     }
@@ -136,7 +147,7 @@ export const UploadPanel: React.FC<UploadPanelProps> = ({
           type="file"
           ref={fileInputRef}
           onChange={handleFileInputChange}
-          accept=".xlsx,.xls,.csv"
+          accept=".xlsx,.xls,.xlsm,.csv"
           className="hidden"
         />
 
@@ -161,13 +172,25 @@ export const UploadPanel: React.FC<UploadPanelProps> = ({
               {selectedFile ? selectedFile.name : currentFileName ? currentFileName : 'Click to upload or drag & drop Excel file'}
             </p>
             <p className="text-xs text-slate-400 mt-1">
-              Supports .xlsx, .xls, .csv (Max 15MB)
+              Supports .xlsx, .xls, .xlsm, .csv (Max 15MB)
             </p>
           </div>
 
           <div className="text-[11px] text-slate-500 bg-white px-3 py-1.5 rounded-lg border border-slate-200 shadow-2xs font-mono max-w-md">
             Expected Headers: <span className="text-brand-600">{info.sampleCols}</span>
           </div>
+
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              fileInputRef.current?.click();
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-600/20 transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            Choose Excel File
+          </button>
         </div>
 
         {/* Sheet Selection if multiple sheets exist */}
@@ -208,3 +231,4 @@ export const UploadPanel: React.FC<UploadPanelProps> = ({
     </div>
   );
 };
+

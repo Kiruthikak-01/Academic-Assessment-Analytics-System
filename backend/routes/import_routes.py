@@ -398,12 +398,13 @@ def get_status():
 
     db = get_db()
     rows = db.execute(
-        """SELECT is.assessment_type, is.status, is.current_upload_id, is.last_updated,
+        """SELECT status_rows.assessment_type, status_rows.status,
+                  status_rows.current_upload_id, status_rows.last_updated,
                   au.original_filename, au.total_rows, au.valid_rows,
                   au.error_count, au.warning_count, au.uploaded_at
-           FROM import_status is
-           LEFT JOIN assessment_uploads au ON au.id = is.current_upload_id
-           WHERE is.session_id=?""",
+           FROM import_status AS status_rows
+           LEFT JOIN assessment_uploads au ON au.id = status_rows.current_upload_id
+           WHERE status_rows.session_id=?""",
         (int(session_id),)
     ).fetchall()
     db.close()

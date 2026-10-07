@@ -12,6 +12,11 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
+import {
+  isFirebaseConfigured,
+  registerStaffWithFirebase,
+  signInStaffWithFirebase,
+} from '../../firebase';
 
 export interface HandledSubject {
   code: string;
@@ -90,7 +95,6 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
 
   // Sign In Form State (Empty initial values for manual entry)
-  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -98,6 +102,7 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
   // Sign Up Form State (Empty initial values for manual entry)
   const [signUpData, setSignUpData] = useState({
     name: '',
+    username: '',
     staffId: '',
     email: '',
     department: 'Department of Computer Science & Engineering',
@@ -107,37 +112,62 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
     password: '',
     confirmPassword: '',
   });
+  const [signupSuccess, setSignupSuccess] = useState<string | null>(null);
 
   // Forgot Password Modal
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetSent, setResetSent] = useState(false);
 
-  const handleSignInSubmit = (e: React.FormEvent) => {
+  const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (!username.trim() || !email.trim() || !password.trim()) {
-      setError('Staff ID/Username, Email, and Password are required.');
+    if (!email.trim() || !password.trim()) {
+      setError('Email and Password are required.');
       return;
     }
 
+    if (isFirebaseConfigured) {
+      try {
+        const result = await signInStaffWithFirebase(email.trim(), password);
+        const firebaseUser = result.user;
+
+        onLogin({
+          name: firebaseUser.displayName || 'CIT Faculty',
+          staffId: `CIT-FAC-${firebaseUser.uid.slice(-4)}`,
+          collegeIdNumber: `CIT-1956-${firebaseUser.uid.slice(-4)}`,
+          department: 'Department of Computer Science & Engineering',
+          email: firebaseUser.email || email.trim(),
+          qualification: 'Ph.D. / M.E. in Engineering',
+          experience: 'Teaching & Research Faculty',
+          position: 'Assistant Professor',
+          handledSubjects: [
+            { code: 'CS501', name: 'Data Structures & Algorithms', yearSec: '3rd Year, Sec A' },
+            { code: 'CS502', name: 'Operating Systems & Kernel Design', yearSec: '3rd Year, Sec B' },
+          ],
+        });
+        return;
+      } catch (firebaseError) {
+        const message = firebaseError instanceof Error ? firebaseError.message : 'Firebase sign-in failed.';
+        setError(message);
+        return;
+      }
+    }
+
+    const enteredValue = email.trim();
     const matched = DEMO_STAFF.find(
-      (s) =>
-        s.staffId.toLowerCase() === username.trim().toLowerCase() ||
-        s.email.toLowerCase() === email.trim().toLowerCase()
+      (s) => s.email.toLowerCase() === enteredValue.toLowerCase()
     );
 
-    const deriveName = (userVal: string, emailVal: string): string => {
+    const deriveName = (userVal: string): string => {
       const cleanUser = userVal.trim();
-      const cleanEmail = emailVal.trim();
+      const cleanEmail = cleanUser.toLowerCase();
 
-      // If user typed a real text username (not purely numbers or generic ID code), use it
       if (cleanUser && isNaN(Number(cleanUser)) && !cleanUser.toLowerCase().startsWith('cit-')) {
         return cleanUser;
       }
 
-      // Derive clean name from email address prefix (e.g. s.meenakshi@cit.edu.in -> Prof. S. Meenakshi)
       const prefix = cleanEmail.split('@')[0] || '';
       if (prefix) {
         const parts = prefix
@@ -156,11 +186,11 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
       onLogin(matched);
     } else {
       onLogin({
-        name: deriveName(username, email),
-        staffId: username.trim(),
-        collegeIdNumber: `CIT-1956-${username.trim()}`,
+        name: deriveName(enteredValue),
+        staffId: `CIT-FAC-${enteredValue.split('@')[0].slice(-4) || '0000'}`,
+        collegeIdNumber: `CIT-1956-${enteredValue.split('@')[0]}`,
         department: 'Department of Computer Science & Engineering',
-        email: email.trim(),
+        email: enteredValue,
         qualification: 'Ph.D. / M.E. in Engineering',
         experience: 'Teaching & Research Faculty',
         position: 'Assistant Professor',
@@ -172,11 +202,12 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
     }
   };
 
-  const handleSignUpSubmit = (e: React.FormEvent) => {
+  const handleSignUpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setSignupSuccess(null);
 
-    if (!signUpData.name || !signUpData.staffId || !signUpData.email || !signUpData.password) {
+    if (!signUpData.name || !signUpData.username || !signUpData.staffId || !signUpData.email || !signUpData.password) {
       setError('Please fill in all required registration fields.');
       return;
     }
@@ -184,6 +215,44 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
     if (signUpData.password !== signUpData.confirmPassword) {
       setError('Passwords do not match. Please verify your passwords.');
       return;
+    }
+
+    if (isFirebaseConfigured) {
+      try {
+        await registerStaffWithFirebase({
+          name: signUpData.name.trim(),
+          username: signUpData.username.trim(),
+          staffId: signUpData.staffId.trim(),
+          email: signUpData.email.trim(),
+          department: signUpData.department,
+          qualification: signUpData.qualification.trim() || 'M.E. / Ph.D.',
+          experience: signUpData.experience.trim() || 'Teaching Faculty',
+          position: signUpData.position,
+          password: signUpData.password,
+        });
+
+        setSignupSuccess(`Account created for ${signUpData.username.trim()}. Please sign in with your email.`);
+        setAuthMode('signin');
+        setEmail(signUpData.email.trim());
+        setPassword('');
+        setSignUpData({
+          name: '',
+          username: '',
+          staffId: '',
+          email: '',
+          department: 'Department of Computer Science & Engineering',
+          qualification: '',
+          experience: '',
+          position: 'Assistant Professor',
+          password: '',
+          confirmPassword: '',
+        });
+        return;
+      } catch (firebaseError) {
+        const message = firebaseError instanceof Error ? firebaseError.message : 'Firebase registration failed.';
+        setError(message);
+        return;
+      }
     }
 
     const newUser: StaffUser = {
@@ -201,7 +270,23 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
       ],
     };
 
-    onLogin(newUser);
+    setSignupSuccess(`Account created for ${signUpData.username.trim()}. Please sign in with your email.`);
+    setAuthMode('signin');
+    setEmail(signUpData.email.trim());
+    setPassword('');
+    setSignUpData({
+      name: '',
+      username: '',
+      staffId: '',
+      email: '',
+      department: 'Department of Computer Science & Engineering',
+      qualification: '',
+      experience: '',
+      position: 'Assistant Professor',
+      password: '',
+      confirmPassword: '',
+    });
+    console.log('Registered staff user:', newUser);
   };
 
   return (
@@ -267,27 +352,15 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
             {error}
           </div>
         )}
+        {signupSuccess && (
+          <div className="mx-6 mt-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-xl">
+            {signupSuccess}
+          </div>
+        )}
 
         {/* SIGN IN FORM */}
         {authMode === 'signin' ? (
           <form onSubmit={handleSignInSubmit} className="p-6 sm:p-7 space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
-                Staff ID / Username *
-              </label>
-              <div className="relative">
-                <UserCheck className="w-4 h-4 text-amber-600 absolute left-3 top-3" />
-                <input
-                  type="text"
-                  required
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Enter your Staff ID / Username"
-                  className="w-full pl-9 pr-4 py-2.5 text-xs font-bold font-mono bg-white border border-amber-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500"
-                />
-              </div>
-            </div>
-
             <div>
               <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
                 Staff Email Address *
@@ -373,7 +446,21 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
-                  Staff ID / Username *
+                  Username *
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="s.meenakshi"
+                  value={signUpData.username}
+                  onChange={(e) => setSignUpData((d) => ({ ...d, username: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs font-bold bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
+                  Staff ID *
                 </label>
                 <input
                   type="text"

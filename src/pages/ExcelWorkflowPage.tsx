@@ -448,7 +448,7 @@ export const ExcelWorkflowPage: React.FC = () => {
             <label className="block w-full cursor-pointer">
               <input
                 type="file"
-                accept=".xlsx, .xls"
+                accept=".xlsx, .xls, .xlsm"
                 onChange={handleSingleMasterUpload}
                 className="hidden"
               />
@@ -522,7 +522,7 @@ export const ExcelWorkflowPage: React.FC = () => {
               <label className="block w-full">
                 <input
                   type="file"
-                  accept=".xlsx, .xls"
+                  accept=".xlsx, .xls, .xlsm"
                   onChange={e => handleFileUpload(e, 'M1')}
                   className="hidden"
                 />
@@ -545,7 +545,7 @@ export const ExcelWorkflowPage: React.FC = () => {
               <label className="block w-full">
                 <input
                   type="file"
-                  accept=".xlsx, .xls"
+                  accept=".xlsx, .xls, .xlsm"
                   onChange={e => handleFileUpload(e, 'M2')}
                   className="hidden"
                 />
@@ -568,7 +568,7 @@ export const ExcelWorkflowPage: React.FC = () => {
               <label className="block w-full">
                 <input
                   type="file"
-                  accept=".xlsx, .xls"
+                  accept=".xlsx, .xls, .xlsm"
                   onChange={e => handleFileUpload(e, 'SEM')}
                   className="hidden"
                 />
@@ -591,7 +591,7 @@ export const ExcelWorkflowPage: React.FC = () => {
               <label className="block w-full">
                 <input
                   type="file"
-                  accept=".xlsx, .xls"
+                  accept=".xlsx, .xls, .xlsm"
                   onChange={e => handleFileUpload(e, 'ASSIGN')}
                   className="hidden"
                 />
@@ -614,7 +614,7 @@ export const ExcelWorkflowPage: React.FC = () => {
               <label className="block w-full">
                 <input
                   type="file"
-                  accept=".xlsx, .xls"
+                  accept=".xlsx, .xls, .xlsm"
                   onChange={e => handleFileUpload(e, 'FEEDBACK')}
                   className="hidden"
                 />
@@ -1206,3 +1206,4 @@ export const ExcelWorkflowPage: React.FC = () => {
     </div>
   );
 };
+

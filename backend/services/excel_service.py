@@ -10,7 +10,7 @@ from typing import Any
 import pandas as pd
 
 
-ALLOWED_EXTENSIONS = {'.xlsx', '.xls'}
+ALLOWED_EXTENSIONS = {'.xlsx', '.xls', '.xlsm'}
 
 FEEDBACK_MAP = {
     'weak': 1,
@@ -37,10 +37,11 @@ def parse_excel(file_path: str) -> tuple[pd.DataFrame | None, str | None]:
     """
     _, ext = os.path.splitext(file_path.lower())
     if ext not in ALLOWED_EXTENSIONS:
-        return None, f"File must be .xlsx or .xls, got '{ext}'"
+        return None, f"File must be .xlsx, .xls, or .xlsm, got '{ext}'"
 
     try:
-        df = pd.read_excel(file_path, dtype=str, engine='openpyxl' if ext == '.xlsx' else None)
+        engine = 'openpyxl' if ext in {'.xlsx', '.xlsm'} else 'xlrd'
+        df = pd.read_excel(file_path, dtype=str, engine=engine)
     except Exception as e:
         return None, f"Could not open file: {str(e)}"
 

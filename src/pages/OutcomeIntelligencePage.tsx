@@ -77,9 +77,6 @@ export const OutcomeIntelligencePage: React.FC = () => {
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
               CO-to-PO/PSO Matrix Mapping & PO Attainment Rollup
             </h1>
-            <p className="text-slate-300 text-sm mt-1 max-w-2xl leading-relaxed">
-              Rolls Final CO values up into Program Outcome (PO1–PO12) and Program Specific Outcome (PSO1–PSO2) attainment levels for Coimbatore Institute of Technology (CIT).
-            </p>
           </div>
 
           <div className="flex items-center gap-4 bg-slate-900/80 p-4 rounded-2xl border border-slate-700/80 backdrop-blur-xs">

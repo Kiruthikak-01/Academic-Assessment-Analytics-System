@@ -28,6 +28,109 @@ import { ColumnMappingTable } from './ColumnMappingTable';
 import { DataPreviewTable } from './DataPreviewTable';
 import { ValidationResultPanel } from './ValidationResultPanel';
 import { Button } from '../ui/Button';
+import * as XLSX from 'xlsx';
+
+const generateSampleFileForAssessment = (assessmentType: AssessmentType): File => {
+  const sampleRegs = [
+    { reg: '71762108001', name: 'Aarav Sharma' },
+    { reg: '71762108002', name: 'Ananya Verma' },
+    { reg: '71762108003', name: 'Bhavya Patel' },
+    { reg: '71762108004', name: 'Chirag Rao' },
+    { reg: '71762108005', name: 'Divya Iyer' },
+    { reg: '71762108006', name: 'Eshaan Nair' },
+  ];
+
+  let rows: any[] = [];
+  let filename = '';
+
+  if (assessmentType === 'M1') {
+    filename = 'Sample_Midsem_1_Marks.xlsx';
+    rows = sampleRegs.map((s, idx) => ({
+      'Register No': s.reg,
+      'Student Name': s.name,
+      'CO1 Obtained': 12 + (idx % 4),
+      'CO1 Max': 15,
+      'CO2 Obtained': 11 + (idx % 3),
+      'CO2 Max': 15,
+      'CO3 Obtained': 14 - (idx % 3),
+      'CO3 Max': 15,
+      'CO4 Obtained': 13 + (idx % 2),
+      'CO4 Max': 15,
+      'CO5 Obtained': 10 + (idx % 4),
+      'CO5 Max': 15,
+    }));
+  } else if (assessmentType === 'M2') {
+    filename = 'Sample_Midsem_2_Marks.xlsx';
+    rows = sampleRegs.map((s, idx) => ({
+      'Register No': s.reg,
+      'Student Name': s.name,
+      'CO1 Obtained': 13 + (idx % 3),
+      'CO1 Max': 15,
+      'CO2 Obtained': 12 + (idx % 3),
+      'CO2 Max': 15,
+      'CO3 Obtained': 13 - (idx % 2),
+      'CO3 Max': 15,
+      'CO4 Obtained': 14 + (idx % 2),
+      'CO4 Max': 15,
+      'CO5 Obtained': 11 + (idx % 3),
+      'CO5 Max': 15,
+    }));
+  } else if (assessmentType === 'Assignment') {
+    filename = 'Sample_Assignment_Marks.xlsx';
+    rows = sampleRegs.map((s, idx) => ({
+      'Register No': s.reg,
+      'Student Name': s.name,
+      'CO1 Obtained': 9,
+      'CO1 Max': 10,
+      'CO2 Obtained': 8 + (idx % 2),
+      'CO2 Max': 10,
+      'CO3 Obtained': 9 - (idx % 2),
+      'CO3 Max': 10,
+      'CO4 Obtained': 10,
+      'CO4 Max': 10,
+      'CO5 Obtained': 8 + (idx % 3),
+      'CO5 Max': 10,
+    }));
+  } else if (assessmentType === 'EndSem') {
+    filename = 'Sample_EndSemester_Marks.xlsx';
+    rows = sampleRegs.map((s, idx) => ({
+      'Register No': s.reg,
+      'Student Name': s.name,
+      'CO1 Obtained': 78 + (idx % 12),
+      'CO1 Max': 100,
+      'CO2 Obtained': 75 + (idx % 15),
+      'CO2 Max': 100,
+      'CO3 Obtained': 82 - (idx % 10),
+      'CO3 Max': 100,
+      'CO4 Obtained': 80 + (idx % 14),
+      'CO4 Max': 100,
+      'CO5 Obtained': 74 + (idx % 16),
+      'CO5 Max': 100,
+    }));
+  } else {
+    filename = 'Sample_Course_Exit_Feedback.xlsx';
+    rows = sampleRegs.map((s, idx) => ({
+      'Register No': s.reg,
+      'Student Name': s.name,
+      'CO1': idx % 3 === 0 ? 3 : 2,
+      'CO2': 3,
+      'CO3': idx % 2 === 0 ? 3 : 2,
+      'CO4': 3,
+      'CO5': idx % 4 === 0 ? 2 : 3,
+    }));
+  }
+
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Marks');
+  const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+  const blob = new Blob([wbout], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  return new File([blob], filename, {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+};
 
 interface AssessmentUploadWizardProps {
   assessmentType: AssessmentType;
@@ -70,23 +173,12 @@ export const AssessmentUploadWizard: React.FC<AssessmentUploadWizardProps> = ({
 
   const title = ASSESSMENT_TITLES[assessmentType];
 
-  const handleFileSelect = (file: File) => {
-    setUploadedFile(file);
-    setFilename(file.name);
-    setError(null);
-  };
-
-  const handleParseExcel = async () => {
-    if (!uploadedFile) {
-      setError('Please select an Excel file first.');
-      return;
-    }
-
+  const parseGivenFile = async (file: File) => {
     setIsParsing(true);
     setError(null);
 
     try {
-      const res = await importHubService.uploadFile(uploadedFile, session.id, assessmentType);
+      const res = await importHubService.uploadFile(file, session.id, assessmentType);
       setUploadId(res.upload_id);
       setFilename(res.filename);
       setTotalRows(res.total_rows);
@@ -97,9 +189,54 @@ export const AssessmentUploadWizard: React.FC<AssessmentUploadWizardProps> = ({
       setStep('mapping');
       setSuccessMsg(`Parsed "${res.filename}" successfully (${res.columns.length} columns, ${res.total_rows} rows).`);
     } catch (err: any) {
-      setError(err.message || 'Failed to parse Excel file.');
+      setError(
+        err.message ||
+          'Failed to parse Excel file. Please ensure it has Register Number and Mark columns, or click "Download Sample Template".'
+      );
     } finally {
       setIsParsing(false);
+    }
+  };
+
+  const handleFileSelect = (file: File) => {
+    setUploadedFile(file);
+    setFilename(file.name);
+    setError(null);
+    parseGivenFile(file);
+  };
+
+  const handleParseExcel = async () => {
+    if (!uploadedFile) {
+      setError('Please select an Excel file first, or click "Load Sample Test Data".');
+      return;
+    }
+    parseGivenFile(uploadedFile);
+  };
+
+  const handleDownloadSample = () => {
+    try {
+      const sampleFile = generateSampleFileForAssessment(assessmentType);
+      const url = URL.createObjectURL(sampleFile);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = sampleFile.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      setError('Failed to download sample file: ' + err.message);
+    }
+  };
+
+  const handleLoadSampleData = () => {
+    try {
+      const sampleFile = generateSampleFileForAssessment(assessmentType);
+      setUploadedFile(sampleFile);
+      setFilename(sampleFile.name);
+      parseGivenFile(sampleFile);
+    } catch (err: any) {
+      setError('Failed to generate sample data: ' + err.message);
     }
   };
 
@@ -245,6 +382,8 @@ export const AssessmentUploadWizard: React.FC<AssessmentUploadWizardProps> = ({
             setUploadedFile(null);
             setFilename('');
           }}
+          onDownloadSample={handleDownloadSample}
+          onLoadSampleData={handleLoadSampleData}
           isParsing={isParsing}
         />
       )}

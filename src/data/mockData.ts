@@ -4,67 +4,67 @@ export const mockStudents: Student[] = [
   {
     id: 'std-1',
     name: 'Arun Kumar',
-    registerNumber: '23CSE101',
-    department: 'Computer Science and Engineering',
-    programme: 'B.E.',
+    registerNumber: '71762108001',
+    department: 'Artificial Intelligence & Data Science',
+    programme: 'B.Tech.',
     semester: 'V',
     section: 'A',
     academicYear: '2025-2026',
-    courseCode: 'CS501',
-    courseName: 'Data Structures & Algorithms',
-    facultyName: 'Dr. R. Meenakshi'
+    courseCode: 'AD501',
+    courseName: 'Deep Learning & Neural Networks',
+    facultyName: 'Dr. S. Meenakshi'
   },
   {
     id: 'std-2',
     name: 'Priya Sharma',
-    registerNumber: '23CSE102',
-    department: 'Computer Science and Engineering',
-    programme: 'B.E.',
+    registerNumber: '71762108002',
+    department: 'Artificial Intelligence & Data Science',
+    programme: 'B.Tech.',
     semester: 'V',
     section: 'A',
     academicYear: '2025-2026',
-    courseCode: 'CS501',
-    courseName: 'Data Structures & Algorithms',
-    facultyName: 'Dr. R. Meenakshi'
+    courseCode: 'AD501',
+    courseName: 'Deep Learning & Neural Networks',
+    facultyName: 'Dr. S. Meenakshi'
   },
   {
     id: 'std-3',
     name: 'Karthik Raja',
-    registerNumber: '23ECE204',
-    department: 'Electronics & Communication',
-    programme: 'B.Tech',
+    registerNumber: '71762108003',
+    department: 'Artificial Intelligence & Data Science',
+    programme: 'B.Tech.',
     semester: 'V',
     section: 'B',
     academicYear: '2025-2026',
-    courseCode: 'EC502',
-    courseName: 'Digital Signal Processing',
-    facultyName: 'Prof. S. Venkatesh'
+    courseCode: 'AD502',
+    courseName: 'Big Data Analytics & Systems',
+    facultyName: 'Dr. S. Meenakshi'
   },
   {
     id: 'std-4',
     name: 'Ananya Verma',
-    registerNumber: '23IT308',
-    department: 'Information Technology',
-    programme: 'B.Tech',
+    registerNumber: '71762108004',
+    department: 'Artificial Intelligence & Data Science',
+    programme: 'B.Tech.',
     semester: 'V',
     section: 'A',
     academicYear: '2025-2026',
-    courseCode: 'IT503',
-    courseName: 'Web Frameworks & Cloud Services',
-    facultyName: 'Dr. K. Anand'
+    courseCode: 'AD501',
+    courseName: 'Deep Learning & Neural Networks',
+    facultyName: 'Dr. S. Meenakshi'
   },
   {
     id: 'std-5',
     name: 'Siddharth Nair',
-    registerNumber: '23ME401',
-    department: 'Mechanical Engineering',
-    programme: 'B.E.',
+    registerNumber: '71762108005',
+    department: 'Artificial Intelligence & Data Science',
+    programme: 'B.Tech.',
     semester: 'V',
     section: 'A',
     academicYear: '2025-2026',
-    courseCode: 'ME504',
-    courseName: 'Thermodynamics & Heat Transfer',
-    facultyName: 'Prof. V. Sundaram'
+    courseCode: 'AD701',
+    courseName: 'Computer Vision & Generative AI',
+    facultyName: 'Dr. S. Meenakshi'
   }
 ];
 

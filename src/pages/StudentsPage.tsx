@@ -36,14 +36,14 @@ export const StudentsPage: React.FC = () => {
   const [formData, setFormData] = useState<Partial<Student>>({
     name: '',
     registerNumber: '',
-    department: 'Computer Science and Engineering',
-    programme: 'B.E.',
+    department: 'Artificial Intelligence & Data Science',
+    programme: 'B.Tech.',
     semester: 'V',
     section: 'A',
     academicYear: '2025-2026',
-    courseCode: 'CS501',
-    courseName: 'Data Structures & Algorithms',
-    facultyName: 'Dr. R. Meenakshi'
+    courseCode: 'AD501',
+    courseName: 'Deep Learning & Neural Networks',
+    facultyName: 'Dr. S. Meenakshi'
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -53,14 +53,14 @@ export const StudentsPage: React.FC = () => {
     setFormData({
       name: '',
       registerNumber: '',
-      department: 'Computer Science and Engineering',
-      programme: 'B.E.',
+      department: 'Artificial Intelligence & Data Science',
+      programme: 'B.Tech.',
       semester: 'V',
       section: 'A',
       academicYear: '2025-2026',
-      courseCode: 'CS501',
-      courseName: 'Data Structures & Algorithms',
-      facultyName: 'Dr. R. Meenakshi'
+      courseCode: 'AD501',
+      courseName: 'Deep Learning & Neural Networks',
+      facultyName: 'Dr. S. Meenakshi'
     });
     setErrors({});
     setIsModalOpen(true);
@@ -90,8 +90,8 @@ export const StudentsPage: React.FC = () => {
       id: editingStudent?.id || `std-${Date.now()}`,
       name: formData.name || '',
       registerNumber: formData.registerNumber || '',
-      department: formData.department || 'Computer Science and Engineering',
-      programme: formData.programme || 'B.E.',
+      department: formData.department || 'Artificial Intelligence & Data Science',
+      programme: formData.programme || 'B.Tech.',
       semester: formData.semester || 'V',
       section: formData.section || 'A',
       academicYear: formData.academicYear || '2025-2026',
@@ -263,7 +263,7 @@ export const StudentsPage: React.FC = () => {
               label="Department"
               value={formData.department}
               onChange={e => setFormData({ ...formData, department: e.target.value })}
-              placeholder="Computer Science and Engineering"
+              placeholder="Artificial Intelligence & Data Science"
             />
             <Input
               label="Programme"

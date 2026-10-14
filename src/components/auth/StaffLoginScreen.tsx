@@ -10,13 +10,14 @@ import {
   UserPlus,
   HelpCircle,
   CheckCircle2,
+  AlertCircle,
+  Database,
+  GraduationCap,
+  Sparkles,
+  RefreshCw,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
-import {
-  isFirebaseConfigured,
-  registerStaffWithFirebase,
-  signInStaffWithFirebase,
-} from '../../firebase';
+import { authService, RegisterPayload } from '../../services/authService';
 
 export interface HandledSubject {
   code: string;
@@ -29,7 +30,9 @@ export interface HandledSubject {
 }
 
 export interface StaffUser {
+  id?: number;
   name: string;
+  username?: string;
   staffId: string;
   department: string;
   email: string;
@@ -39,73 +42,31 @@ export interface StaffUser {
   position: string;
   avatarUrl?: string;
   handledSubjects: HandledSubject[];
+  createdAt?: string;
 }
 
 interface StaffLoginScreenProps {
   onLogin: (user: StaffUser) => void;
 }
 
-const DEMO_STAFF: StaffUser[] = [
-  {
-    name: 'Dr. S. Meenakshi',
-    staffId: 'CIT-FAC-1082',
-    collegeIdNumber: 'CIT-1956-FAC-1082',
-    department: 'Department of Computer Science & Engineering',
-    email: 's.meenakshi@cit.edu.in',
-    qualification: 'Ph.D. in Computer Science & Engineering (M.E., B.E.)',
-    experience: '17+ Years of Academic & Research Experience',
-    position: 'Professor & Head of Department (HOD)',
-    handledSubjects: [
-      { code: 'CS501', name: 'Data Structures & Algorithms', yearSec: '3rd Year, Sec A' },
-      { code: 'CS502', name: 'Operating Systems & Kernel Design', yearSec: '3rd Year, Sec B' },
-      { code: 'CS701', name: 'Advanced Machine Learning & AI', yearSec: '4th Year, Sec A' },
-    ],
-  },
-  {
-    name: 'Dr. R. Rajendran',
-    staffId: 'CIT-FAC-1094',
-    collegeIdNumber: 'CIT-1956-FAC-1094',
-    department: 'Department of Information Technology',
-    email: 'r.rajendran@cit.edu.in',
-    qualification: 'Ph.D. in Information & Communication Engineering',
-    experience: '14 Years in Teaching & Industry Collaboration',
-    position: 'Associate Professor',
-    handledSubjects: [
-      { code: 'IT601', name: 'Cloud Computing & Virtualization', yearSec: '3rd Year, Sec A' },
-      { code: 'IT602', name: 'Web Technology & Frameworks', yearSec: '3rd Year, Sec C' },
-    ],
-  },
-  {
-    name: 'Prof. K. Vignesh',
-    staffId: 'CIT-FAC-1108',
-    collegeIdNumber: 'CIT-1956-FAC-1108',
-    department: 'Department of Electronics & Communication',
-    email: 'k.vignesh@cit.edu.in',
-    qualification: 'M.E. in Communication Systems (Ph.D. Pursuing)',
-    experience: '9 Years in Teaching & Hardware Systems',
-    position: 'Assistant Professor (Senior Grade)',
-    handledSubjects: [
-      { code: 'EC401', name: 'Digital Signal Processing', yearSec: '2nd Year, Sec B' },
-      { code: 'EC402', name: 'Microcontrollers & Embedded Systems', yearSec: '2nd Year, Sec A' },
-    ],
-  },
-];
 
 export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) => {
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
 
-  // Sign In Form State (Empty initial values for manual entry)
+  // Sign In Form State
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [requiresSignUpAlert, setRequiresSignUpAlert] = useState(false);
 
-  // Sign Up Form State (Empty initial values for manual entry)
+  // Sign Up Form State
   const [signUpData, setSignUpData] = useState({
     name: '',
     username: '',
     staffId: '',
     email: '',
-    department: 'Department of Computer Science & Engineering',
+    department: 'Department of Artificial Intelligence & Data Science',
     qualification: '',
     experience: '',
     position: 'Assistant Professor',
@@ -117,188 +78,158 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
   // Forgot Password Modal
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
-  const [resetSent, setResetSent] = useState(false);
+  const [resetStatus, setResetStatus] = useState<{ type: 'success' | 'error'; message: string; requiresSignUp?: boolean } | null>(null);
+  const [isResetting, setIsResetting] = useState(false);
 
+  // ── SUBMIT SIGN IN ─────────────────────────────────────────────────────────
   const handleSignInSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setRequiresSignUpAlert(false);
 
-    if (!email.trim() || !password.trim()) {
-      setError('Email and Password are required.');
+    const enteredIdentifier = email.trim();
+    if (!enteredIdentifier || !password.trim()) {
+      setError('Staff Email (or Staff ID) and Password are required.');
       return;
     }
 
-    if (isFirebaseConfigured) {
-      try {
-        const result = await signInStaffWithFirebase(email.trim(), password);
-        const firebaseUser = result.user;
+    setIsLoading(true);
 
-        onLogin({
-          name: firebaseUser.displayName || 'CIT Faculty',
-          staffId: `CIT-FAC-${firebaseUser.uid.slice(-4)}`,
-          collegeIdNumber: `CIT-1956-${firebaseUser.uid.slice(-4)}`,
-          department: 'Department of Computer Science & Engineering',
-          email: firebaseUser.email || email.trim(),
-          qualification: 'Ph.D. / M.E. in Engineering',
-          experience: 'Teaching & Research Faculty',
-          position: 'Assistant Professor',
-          handledSubjects: [
-            { code: 'CS501', name: 'Data Structures & Algorithms', yearSec: '3rd Year, Sec A' },
-            { code: 'CS502', name: 'Operating Systems & Kernel Design', yearSec: '3rd Year, Sec B' },
-          ],
-        });
-        return;
-      } catch (firebaseError) {
-        const message = firebaseError instanceof Error ? firebaseError.message : 'Firebase sign-in failed.';
-        setError(message);
+    try {
+      const result = await authService.login(enteredIdentifier, password);
+
+      if (result.success && result.user) {
+        onLogin(result.user);
         return;
       }
-    }
 
-    const enteredValue = email.trim();
-    const matched = DEMO_STAFF.find(
-      (s) => s.email.toLowerCase() === enteredValue.toLowerCase()
-    );
-
-    const deriveName = (userVal: string): string => {
-      const cleanUser = userVal.trim();
-      const cleanEmail = cleanUser.toLowerCase();
-
-      if (cleanUser && isNaN(Number(cleanUser)) && !cleanUser.toLowerCase().startsWith('cit-')) {
-        return cleanUser;
+      // Check if user is not registered
+      if (result.requiresSignUp || result.isRegistered === false) {
+        setRequiresSignUpAlert(true);
+        setError(result.error || 'Account not found in our staff database. Please register as a teacher.');
+      } else {
+        // Wrong password or other error for an existing user
+        setError(result.error || 'Authentication failed. Please verify your credentials.');
       }
-
-      const prefix = cleanEmail.split('@')[0] || '';
-      if (prefix) {
-        const parts = prefix
-          .split(/[._-]/)
-          .filter(Boolean)
-          .map((p) => p.charAt(0).toUpperCase() + p.slice(1));
-        if (parts.length > 0) {
-          return `Prof. ${parts.join(' ')}`;
-        }
-      }
-
-      return `Faculty Member (${cleanUser})`;
-    };
-
-    if (matched) {
-      onLogin(matched);
-    } else {
-      onLogin({
-        name: deriveName(enteredValue),
-        staffId: `CIT-FAC-${enteredValue.split('@')[0].slice(-4) || '0000'}`,
-        collegeIdNumber: `CIT-1956-${enteredValue.split('@')[0]}`,
-        department: 'Department of Computer Science & Engineering',
-        email: enteredValue,
-        qualification: 'Ph.D. / M.E. in Engineering',
-        experience: 'Teaching & Research Faculty',
-        position: 'Assistant Professor',
-        handledSubjects: [
-          { code: 'CS501', name: 'Data Structures & Algorithms', yearSec: '3rd Year, Sec A' },
-          { code: 'CS502', name: 'Operating Systems & Kernel Design', yearSec: '3rd Year, Sec B' },
-        ],
-      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Login failed.';
+      setError(msg);
+    } finally {
+      setIsLoading(false);
     }
   };
 
+  // ── SUBMIT SIGN UP ─────────────────────────────────────────────────────────
   const handleSignUpSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setSignupSuccess(null);
+    setRequiresSignUpAlert(false);
 
-    if (!signUpData.name || !signUpData.username || !signUpData.staffId || !signUpData.email || !signUpData.password) {
-      setError('Please fill in all required registration fields.');
+    if (!signUpData.name || !signUpData.staffId || !signUpData.email || !signUpData.password) {
+      setError('Please fill in Name, Staff ID, Official Email, and Password.');
       return;
     }
 
     if (signUpData.password !== signUpData.confirmPassword) {
-      setError('Passwords do not match. Please verify your passwords.');
+      setError('Passwords do not match. Please verify both passwords.');
       return;
     }
 
-    if (isFirebaseConfigured) {
-      try {
-        await registerStaffWithFirebase({
-          name: signUpData.name.trim(),
-          username: signUpData.username.trim(),
-          staffId: signUpData.staffId.trim(),
-          email: signUpData.email.trim(),
-          department: signUpData.department,
-          qualification: signUpData.qualification.trim() || 'M.E. / Ph.D.',
-          experience: signUpData.experience.trim() || 'Teaching Faculty',
-          position: signUpData.position,
-          password: signUpData.password,
-        });
-
-        setSignupSuccess(`Account created for ${signUpData.username.trim()}. Please sign in with your email.`);
-        setAuthMode('signin');
-        setEmail(signUpData.email.trim());
-        setPassword('');
-        setSignUpData({
-          name: '',
-          username: '',
-          staffId: '',
-          email: '',
-          department: 'Department of Computer Science & Engineering',
-          qualification: '',
-          experience: '',
-          position: 'Assistant Professor',
-          password: '',
-          confirmPassword: '',
-        });
-        return;
-      } catch (firebaseError) {
-        const message = firebaseError instanceof Error ? firebaseError.message : 'Firebase registration failed.';
-        setError(message);
-        return;
-      }
+    if (signUpData.password.length < 4) {
+      setError('Password should be at least 4 characters.');
+      return;
     }
 
-    const newUser: StaffUser = {
+    setIsLoading(true);
+
+    const payload: RegisterPayload = {
       name: signUpData.name.trim(),
-      staffId: signUpData.staffId.trim(),
-      collegeIdNumber: `CIT-1956-${signUpData.staffId.trim()}`,
+      username: signUpData.username.trim() || signUpData.email.split('@')[0],
+      staffId: signUpData.staffId.trim().toUpperCase(),
+      email: signUpData.email.trim().toLowerCase(),
       department: signUpData.department,
-      email: signUpData.email.trim(),
-      qualification: signUpData.qualification.trim() || 'M.E. / Ph.D.',
+      qualification: signUpData.qualification.trim() || 'M.E. / Ph.D. in Engineering',
       experience: signUpData.experience.trim() || 'Teaching Faculty',
       position: signUpData.position,
-      handledSubjects: [
-        { code: 'CS501', name: 'Data Structures & Algorithms', yearSec: '3rd Year, Sec A' },
-        { code: 'CS502', name: 'Operating Systems & Kernel Design', yearSec: '3rd Year, Sec B' },
-      ],
+      password: signUpData.password,
+      collegeIdNumber: `CIT-1956-${signUpData.staffId.trim().toUpperCase()}`,
     };
 
-    setSignupSuccess(`Account created for ${signUpData.username.trim()}. Please sign in with your email.`);
-    setAuthMode('signin');
-    setEmail(signUpData.email.trim());
-    setPassword('');
-    setSignUpData({
-      name: '',
-      username: '',
-      staffId: '',
-      email: '',
-      department: 'Department of Computer Science & Engineering',
-      qualification: '',
-      experience: '',
-      position: 'Assistant Professor',
-      password: '',
-      confirmPassword: '',
-    });
-    console.log('Registered staff user:', newUser);
+    try {
+      const result = await authService.register(payload);
+
+      if (!result.success) {
+        setError(result.error || 'Registration failed.');
+        setIsLoading(false);
+        return;
+      }
+
+
+      setSignupSuccess(
+        `Teacher profile for ${signUpData.name.trim()} successfully registered and saved in database! You can now sign in.`
+      );
+      setAuthMode('signin');
+      setEmail(signUpData.email.trim());
+      setPassword('');
+      setSignUpData({
+        name: '',
+        username: '',
+        staffId: '',
+        email: '',
+        department: 'Department of Artificial Intelligence & Data Science',
+        qualification: '',
+        experience: '',
+        position: 'Assistant Professor',
+        password: '',
+        confirmPassword: '',
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Registration error.';
+      setError(msg);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // ── RESET PASSWORD ─────────────────────────────────────────────────────────
+  const handleResetPassword = async () => {
+    const target = (resetEmail || email).trim();
+    if (!target) {
+      setResetStatus({ type: 'error', message: 'Please enter your official Staff Email or Staff ID.' });
+      return;
+    }
+
+    setIsResetting(true);
+    setResetStatus(null);
+
+    const result = await authService.requestResetPassword(target);
+    setIsResetting(false);
+
+    if (result.success) {
+      setResetStatus({
+        type: 'success',
+        message: result.message || 'Password reset instructions dispatched to your registered email.',
+      });
+    } else {
+      setResetStatus({
+        type: 'error',
+        message: result.error || 'Password reset request failed.',
+        requiresSignUp: result.requiresSignUp,
+      });
+    }
   };
 
   return (
     <div className="min-h-screen bg-[#1e488f] flex flex-col items-center justify-center p-4 sm:p-6 select-none relative overflow-hidden font-sans">
-      {/* Background Subtle Accent Lights */}
-      <div className="absolute left-1/3 top-1/4 w-96 h-96 bg-amber-400/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute right-1/3 bottom-1/4 w-96 h-96 bg-white/10 rounded-full blur-3xl pointer-events-none" />
+      {/* Background Accent Lights */}
+      <div className="absolute left-1/4 top-1/4 w-96 h-96 bg-amber-400/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute right-1/4 bottom-1/4 w-96 h-96 bg-white/10 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Main Login Card: Yellow top half, white bottom half */}
+      {/* Main Login Card */}
       <div className="max-w-md w-full bg-white rounded-3xl shadow-2xl border-2 border-amber-300 overflow-hidden relative z-10 animate-in fade-in duration-500">
         
-        {/* Top Half: Yellow / Amber Header */}
+        {/* Top Half: CIT Amber Header */}
         <div className="bg-amber-400 text-slate-950 p-6 sm:p-7 text-center border-b border-amber-500/30 relative">
           <div className="w-16 h-16 rounded-2xl bg-white p-1.5 mx-auto mb-3 border-2 border-amber-500 shadow-md flex items-center justify-center">
             <img
@@ -313,66 +244,116 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
           </span>
 
           <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-950">
-            {authMode === 'signin' ? 'Staff Portal Sign In' : 'Create Staff Account'}
+            {authMode === 'signin' ? 'Registered Staff Sign In' : 'Teacher Account Registration'}
           </h2>
           <p className="text-xs text-amber-950/80 mt-0.5 font-semibold">
-            Outcome Based Education (OBE) System
+            Outcome Based Education (OBE) • Member Assessment Portal
           </p>
 
           {/* Mode Switcher Tabs */}
           <div className="mt-4 p-1 bg-amber-500/30 rounded-xl flex items-center gap-1 border border-amber-600/30">
             <button
               type="button"
-              onClick={() => { setAuthMode('signin'); setError(null); }}
+              onClick={() => {
+                setAuthMode('signin');
+                setError(null);
+                setRequiresSignUpAlert(false);
+              }}
               className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
                 authMode === 'signin'
                   ? 'bg-slate-950 text-white shadow-md'
                   : 'text-slate-900 hover:text-black font-extrabold'
               }`}
             >
-              Sign In
+              Sign In (Registered Staff)
             </button>
             <button
               type="button"
-              onClick={() => { setAuthMode('signup'); setError(null); }}
+              onClick={() => {
+                setAuthMode('signup');
+                setError(null);
+                setRequiresSignUpAlert(false);
+              }}
               className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
                 authMode === 'signup'
                   ? 'bg-slate-950 text-white shadow-md'
                   : 'text-slate-900 hover:text-black font-extrabold'
               }`}
             >
-              Sign Up
+              Sign Up (New Teacher)
             </button>
           </div>
         </div>
 
-        {/* Global Error Banner */}
-        {error && (
-          <div className="mx-6 mt-4 p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold rounded-xl">
-            {error}
-          </div>
-        )}
-        {signupSuccess && (
-          <div className="mx-6 mt-4 p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold rounded-xl">
-            {signupSuccess}
+        {/* NOT REGISTERED NOTIFICATION BANNER */}
+        {requiresSignUpAlert && (
+          <div className="mx-6 mt-4 p-4 bg-amber-50 border-2 border-amber-400 text-amber-950 rounded-2xl shadow-sm space-y-2 animate-in slide-in-from-top-2">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+              <div>
+                <h4 className="font-black text-xs uppercase tracking-wider text-amber-900">
+                  Staff Account Not Found in Database
+                </h4>
+                <p className="text-xs text-amber-900/90 mt-1 font-medium leading-relaxed">
+                  Sign-in is strictly for registered faculty only. The account <strong>"{email}"</strong> is not found in the staff database.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode('signup');
+                setSignUpData((prev) => ({
+                  ...prev,
+                  email: email.trim(),
+                  username: email.trim().split('@')[0] || '',
+                  staffId: email.trim().toUpperCase().startsWith('CIT-') ? email.trim().toUpperCase() : '',
+                }));
+                setError(null);
+                setRequiresSignUpAlert(false);
+              }}
+              className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-slate-950 font-black text-xs rounded-xl flex items-center justify-center gap-2 shadow-sm transition"
+            >
+              <UserPlus className="w-4 h-4" />
+              Sign Up This Teacher Now →
+            </button>
           </div>
         )}
 
-        {/* SIGN IN FORM */}
+        {/* Global Error Banner */}
+        {error && !requiresSignUpAlert && (
+          <div className="mx-6 mt-4 p-3 bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold rounded-xl flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* Success Banner */}
+        {signupSuccess && (
+          <div className="mx-6 mt-4 p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-bold rounded-xl flex items-start gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+            <span>{signupSuccess}</span>
+          </div>
+        )}
+
+        {/* ── SIGN IN FORM ── */}
         {authMode === 'signin' ? (
           <form onSubmit={handleSignInSubmit} className="p-6 sm:p-7 space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
-                Staff Email Address *
+                Official Staff Email / Staff ID *
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-amber-600 absolute left-3 top-3" />
                 <input
-                  type="email"
+                  type="text"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your official staff email"
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (requiresSignUpAlert) setRequiresSignUpAlert(false);
+                  }}
+                  placeholder="e.g. s.meenakshi@cit.edu.in or CIT-FAC-1082"
                   className="w-full pl-9 pr-4 py-2.5 text-xs font-bold bg-white border border-amber-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
@@ -385,7 +366,11 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
                 </label>
                 <button
                   type="button"
-                  onClick={() => setShowForgotModal(true)}
+                  onClick={() => {
+                    setResetEmail(email);
+                    setResetStatus(null);
+                    setShowForgotModal(true);
+                  }}
                   className="text-xs font-bold text-amber-700 hover:text-amber-900 hover:underline flex items-center gap-1"
                 >
                   <HelpCircle className="w-3 h-3 text-amber-600" />
@@ -399,7 +384,7 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter password"
+                  placeholder="Enter staff password (e.g. cit1234)"
                   className="w-full pl-9 pr-4 py-2.5 text-xs font-bold bg-white border border-amber-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
@@ -408,27 +393,45 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
             <div className="pt-2 space-y-3">
               <Button
                 type="submit"
+                disabled={isLoading}
                 className="w-full justify-center py-3 bg-[#1e488f] hover:bg-[#163a75] text-white font-bold rounded-xl shadow-lg border border-amber-400/40"
               >
-                Sign In to CIT Portal
-                <ArrowRight className="w-4 h-4 ml-2" />
+                {isLoading ? (
+                  <span className="flex items-center gap-2">
+                    <RefreshCw className="w-4 h-4 animate-spin" /> Verifying Staff Registry...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    Sign In to Staff Portal
+                    <ArrowRight className="w-4 h-4 ml-1" />
+                  </span>
+                )}
               </Button>
 
               <div className="text-center text-xs text-slate-600 font-medium">
-                Don't have an account?{' '}
+                Not a registered staff member yet?{' '}
                 <button
                   type="button"
-                  onClick={() => setAuthMode('signup')}
+                  onClick={() => {
+                    setAuthMode('signup');
+                    setError(null);
+                    setRequiresSignUpAlert(false);
+                  }}
                   className="font-bold text-amber-700 hover:underline"
                 >
-                  Sign Up Here
+                  Sign Up Teacher Here
                 </button>
               </div>
             </div>
           </form>
         ) : (
-          /* SIGN UP FORM */
+          /* ── SIGN UP FORM ── */
           <form onSubmit={handleSignUpSubmit} className="p-6 sm:p-7 space-y-3">
+            <div className="bg-amber-50 border border-amber-200 p-2.5 rounded-xl text-[11px] text-amber-900 font-semibold flex items-center gap-2">
+              <Database className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Registered teachers are permanently stored in the backend SQLite database.</span>
+            </div>
+
             <div>
               <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
                 Full Name *
@@ -436,7 +439,7 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
               <input
                 type="text"
                 required
-                placeholder="e.g. Dr. S. Meenakshi"
+                placeholder="e.g. Dr. K. Ramesh"
                 value={signUpData.name}
                 onChange={(e) => setSignUpData((d) => ({ ...d, name: e.target.value }))}
                 className="w-full px-3 py-2 text-xs font-bold bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500"
@@ -446,47 +449,49 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
             <div className="grid grid-cols-2 gap-2">
               <div>
                 <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
-                  Username *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="s.meenakshi"
-                  value={signUpData.username}
-                  onChange={(e) => setSignUpData((d) => ({ ...d, username: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs font-bold bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
                   Staff ID *
                 </label>
                 <input
                   type="text"
                   required
-                  placeholder="CIT-FAC-1082"
+                  placeholder="CIT-FAC-1120"
                   value={signUpData.staffId}
                   onChange={(e) => setSignUpData((d) => ({ ...d, staffId: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs font-bold font-mono bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500"
+                  className="w-full px-3 py-2 text-xs font-bold font-mono bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500 uppercase"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
-                  Department
+                  Username
                 </label>
-                <select
-                  value={signUpData.department}
-                  onChange={(e) => setSignUpData((d) => ({ ...d, department: e.target.value }))}
-                  className="w-full px-2 py-2 text-xs font-bold bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500"
-                >
-                  <option value="Department of Computer Science & Engineering">Dept. of CSE</option>
-                  <option value="Department of Information Technology">Dept. of IT</option>
-                  <option value="Department of Electronics & Communication">Dept. of ECE</option>
-                  <option value="Department of Electrical & Electronics">Dept. of EEE</option>
-                </select>
+                <input
+                  type="text"
+                  placeholder="k.ramesh"
+                  value={signUpData.username}
+                  onChange={(e) => setSignUpData((d) => ({ ...d, username: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs font-bold bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500"
+                />
               </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
+                Department *
+              </label>
+              <select
+                value={signUpData.department}
+                onChange={(e) => setSignUpData((d) => ({ ...d, department: e.target.value }))}
+                className="w-full px-2.5 py-2 text-xs font-bold bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500"
+              >
+                <option value="Department of Computer Science & Engineering">Department of Computer Science & Engineering (CSE)</option>
+                <option value="Department of Electronics & Communication Engineering">Department of Electronics & Communication Engineering (ECE)</option>
+                <option value="Department of Electrical & Electronics Engineering">Department of Electrical & Electronics Engineering (EEE)</option>
+                <option value="Department of Civil Engineering">Department of Civil Engineering (CIVIL)</option>
+                <option value="Department of Artificial Intelligence & Data Science">Department of Artificial Intelligence & Data Science (AI & DS)</option>
+                <option value="Department of Mechanical Engineering">Department of Mechanical Engineering (MECH)</option>
+                <option value="Department of Information Technology">Department of Information Technology (IT)</option>
+              </select>
             </div>
 
             <div>
@@ -496,7 +501,7 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
               <input
                 type="email"
                 required
-                placeholder="faculty@cit.edu.in"
+                placeholder="ramesh@cit.edu.in"
                 value={signUpData.email}
                 onChange={(e) => setSignUpData((d) => ({ ...d, email: e.target.value }))}
                 className="w-full px-3 py-2 text-xs font-bold bg-white border border-amber-200 rounded-xl focus:ring-2 focus:ring-amber-500"
@@ -562,17 +567,30 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
             <div className="pt-3 space-y-2">
               <Button
                 type="submit"
+                disabled={isLoading}
                 className="w-full justify-center py-2.5 bg-[#1e488f] hover:bg-[#163a75] text-white font-bold rounded-xl shadow-lg border border-amber-400/40"
               >
-                <UserPlus className="w-4 h-4 mr-1.5" />
-                Create Staff Account
+                {isLoading ? (
+                  <span className="flex items-center gap-2">
+                    <RefreshCw className="w-4 h-4 animate-spin" /> Saving to Database...
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2">
+                    <UserPlus className="w-4 h-4 mr-1" />
+                    Register Teacher in Database
+                  </span>
+                )}
               </Button>
 
               <div className="text-center text-xs text-slate-600 font-medium">
-                Already have an account?{' '}
+                Already registered?{' '}
                 <button
                   type="button"
-                  onClick={() => setAuthMode('signin')}
+                  onClick={() => {
+                    setAuthMode('signin');
+                    setError(null);
+                    setRequiresSignUpAlert(false);
+                  }}
                   className="font-bold text-amber-700 hover:underline"
                 >
                   Sign In Here
@@ -583,33 +601,55 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
         )}
       </div>
 
-      {/* Forgot Password Modal */}
+
+      {/* ── FORGOT PASSWORD MODAL ── */}
       {showForgotModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-2 border-amber-300 space-y-4">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <HelpCircle className="w-5 h-5 text-amber-600" />
-                Reset Password
+                Staff Password Assistance
               </h3>
-              <button onClick={() => setShowForgotModal(false)} className="text-slate-400 hover:text-slate-600">✕</button>
+              <button onClick={() => setShowForgotModal(false)} className="text-slate-400 hover:text-slate-600 font-bold">
+                ✕
+              </button>
             </div>
 
-            {resetSent ? (
+            {resetStatus?.type === 'success' ? (
               <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs space-y-1">
                 <div className="font-bold flex items-center gap-1.5 text-sm">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Password Reset Instructions Sent!
+                  Password Reset Initiated
                 </div>
-                <p>Check your email ({resetEmail || email}) for verification instructions.</p>
+                <p>{resetStatus.message}</p>
               </div>
             ) : (
               <div className="space-y-3 text-xs">
-                <p className="text-slate-600 leading-relaxed">
-                  Enter your official CIT staff email address or staff ID below. We will send a secure link to reset your password.
+                {resetStatus?.type === 'error' && (
+                  <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl space-y-2">
+                    <p className="font-bold">{resetStatus.message}</p>
+                    {resetStatus.requiresSignUp && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowForgotModal(false);
+                          setAuthMode('signup');
+                          setSignUpData((prev) => ({ ...prev, email: resetEmail }));
+                        }}
+                        className="w-full py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg text-xs"
+                      >
+                        Sign Up as Teacher Now →
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                <p className="text-slate-600 leading-relaxed font-medium">
+                  Enter your official CIT staff email address or Staff ID below. We will verify your registration against the database.
                 </p>
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Email or Staff ID</label>
+                  <label className="block font-bold text-slate-700 mb-1">Official Email or Staff ID</label>
                   <input
                     type="text"
                     value={resetEmail}
@@ -622,20 +662,17 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
             )}
 
             <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
-              <Button variant="outline" size="sm" onClick={() => setShowForgotModal(false)}>Close</Button>
-              {!resetSent && (
+              <Button variant="outline" size="sm" onClick={() => setShowForgotModal(false)}>
+                Close
+              </Button>
+              {resetStatus?.type !== 'success' && (
                 <Button
                   size="sm"
+                  disabled={isResetting}
                   className="bg-[#1e488f] text-white font-bold"
-                  onClick={() => {
-                    setResetSent(true);
-                    setTimeout(() => {
-                      setResetSent(false);
-                      setShowForgotModal(false);
-                    }, 2000);
-                  }}
+                  onClick={handleResetPassword}
                 >
-                  Send Reset Link
+                  {isResetting ? 'Verifying Registry...' : 'Send Verification'}
                 </Button>
               )}
             </div>

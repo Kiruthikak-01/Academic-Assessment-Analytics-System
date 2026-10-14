@@ -16,50 +16,44 @@ import type { ClassSession, ClassStudent } from '../types/importHub';
 import { importHubService } from '../services/importHubService';
 import { useAssessment } from '../context/AssessmentContext';
 import { Button } from '../components/ui/Button';
+import type { StaffUser } from '../components/auth/StaffLoginScreen';
+
+interface AcademicWorkspacePageProps {
+  currentUser?: StaffUser;
+}
 
 const DEFAULT_SESSIONS: ClassSession[] = [
   {
     id: 1,
-    subject_code: 'CS501',
-    subject_name: 'Data Structures & Algorithms',
-    academic_year: '2025-26',
+    subject_code: 'AD501',
+    subject_name: 'Deep Learning & Neural Networks',
+    academic_year: '2025-2026',
     student_year: 3,
     section: 'A',
-    department: 'Department of Computer Science & Engineering',
+    department: 'Department of Artificial Intelligence & Data Science',
     faculty_name: 'Dr. S. Meenakshi',
     created_at: new Date().toISOString(),
   },
   {
     id: 2,
-    subject_code: 'CS502',
-    subject_name: 'Operating Systems & Kernel Design',
-    academic_year: '2025-26',
+    subject_code: 'AD502',
+    subject_name: 'Big Data Analytics & Systems',
+    academic_year: '2025-2026',
     student_year: 3,
     section: 'B',
-    department: 'Department of Computer Science & Engineering',
+    department: 'Department of Artificial Intelligence & Data Science',
     faculty_name: 'Dr. S. Meenakshi',
     created_at: new Date().toISOString(),
   },
   {
     id: 3,
-    subject_code: 'IT601',
-    subject_name: 'Cloud Computing & Virtualization',
-    academic_year: '2025-26',
-    student_year: 3,
+    subject_code: 'AD701',
+    subject_name: 'Computer Vision & Generative AI',
+    academic_year: '2025-2026',
+    student_year: 4,
     section: 'A',
-    department: 'Department of Information Technology',
-    faculty_name: 'Dr. R. Rajendran',
-    created_at: new Date().toISOString(),
-  },
-  {
-    id: 4,
-    subject_code: 'IT602',
-    subject_name: 'Web Technology & Frameworks',
-    academic_year: '2025-26',
-    student_year: 3,
-    section: 'C',
-    department: 'Department of Information Technology',
-    faculty_name: 'Dr. R. Rajendran',
+    department: 'Department of Artificial Intelligence & Data Science',
+    faculty_name: 'Dr. S. Meenakshi',
     created_at: new Date().toISOString(),
   },
 ];
@@ -82,11 +76,11 @@ const generateMockStudents = (count: number = 64): ClassStudent[] => {
   });
 };
 
-export const AcademicWorkspacePage: React.FC = () => {
-  const { setCurrentPage, setActiveSession } = useAssessment();
+export const AcademicWorkspacePage: React.FC<AcademicWorkspacePageProps> = ({ currentUser }) => {
+  const { setCurrentPage, activeSession, setActiveSession } = useAssessment();
 
   const [sessions, setSessions] = useState<ClassSession[]>(DEFAULT_SESSIONS);
-  const [selectedSession, setSelectedSession] = useState<ClassSession | null>(DEFAULT_SESSIONS[0]);
+  const [selectedSession, setSelectedSession] = useState<ClassSession | null>(activeSession || DEFAULT_SESSIONS[0]);
   const [students, setStudents] = useState<ClassStudent[]>(generateMockStudents(64));
   const [search, setSearch] = useState('');
   const [showAddStudentModal, setShowAddStudentModal] = useState(false);
@@ -95,27 +89,76 @@ export const AcademicWorkspacePage: React.FC = () => {
 
   useEffect(() => {
     loadSessions();
-  }, []);
+  }, [currentUser]);
 
   const loadSessions = async () => {
     try {
+      let userSessions: ClassSession[] = [];
+      if (currentUser?.handledSubjects && currentUser.handledSubjects.length > 0) {
+        userSessions = currentUser.handledSubjects.map((sub, idx) => ({
+          id: 100 + idx,
+          subject_code: sub.code,
+          subject_name: sub.name,
+          academic_year: sub.academicYear || '2025-2026',
+          student_year: sub.yearSec?.includes('4th') ? 4 : (sub.yearSec?.includes('2nd') ? 2 : (sub.yearSec?.includes('1st') ? 1 : 3)),
+          section: sub.yearSec?.includes('B') ? 'B' : (sub.yearSec?.includes('C') ? 'C' : 'A'),
+          department: 'Department of Artificial Intelligence & Data Science',
+          faculty_name: currentUser.name || 'Dr. S. Meenakshi',
+          created_at: new Date().toISOString(),
+        }));
+      }
+
       const data = await importHubService.getSessions();
+      let combined: ClassSession[] = [];
+
       if (Array.isArray(data) && data.length > 0) {
-        setSessions(data);
-        setSelectedSession(data[0]);
-        setActiveSession(data[0]);
-        loadStudents(data[0].id);
+        const normalizedBackend = data.map((s) => ({
+          ...s,
+          department: 'Department of Artificial Intelligence & Data Science',
+        }));
+        const existingKeys = new Set(normalizedBackend.map((s) => `${s.subject_code}_${s.section}`));
+        const extraUser = userSessions.filter((us) => !existingKeys.has(`${us.subject_code}_${us.section}`));
+        combined = [...normalizedBackend, ...extraUser];
       } else {
-        setSessions(DEFAULT_SESSIONS);
-        setSelectedSession(DEFAULT_SESSIONS[0]);
-        setActiveSession(DEFAULT_SESSIONS[0]);
-        setStudents(generateMockStudents(64));
+        combined = userSessions.length > 0 ? userSessions : DEFAULT_SESSIONS;
+      }
+
+      setSessions(combined);
+
+      let initial = combined[0];
+      if (activeSession) {
+        const found = combined.find(
+          (s) => s.subject_code === activeSession.subject_code && s.section === activeSession.section
+        ) || combined.find((s) => s.subject_code === activeSession.subject_code);
+        if (found) initial = found;
+        else initial = activeSession;
+      }
+
+      setSelectedSession(initial);
+      setActiveSession(initial);
+      if (initial.id) {
+        loadStudents(initial.id);
       }
     } catch (err) {
       console.warn('Backend connection fallback:', err);
-      setSessions(DEFAULT_SESSIONS);
-      setSelectedSession(DEFAULT_SESSIONS[0]);
-      setActiveSession(DEFAULT_SESSIONS[0]);
+      const fallback = (currentUser?.handledSubjects && currentUser.handledSubjects.length > 0)
+        ? currentUser.handledSubjects.map((sub, idx) => ({
+            id: 100 + idx,
+            subject_code: sub.code,
+            subject_name: sub.name,
+            academic_year: sub.academicYear || '2025-2026',
+            student_year: sub.yearSec?.includes('4th') ? 4 : (sub.yearSec?.includes('2nd') ? 2 : (sub.yearSec?.includes('1st') ? 1 : 3)),
+            section: sub.yearSec?.includes('B') ? 'B' : (sub.yearSec?.includes('C') ? 'C' : 'A'),
+            department: 'Department of Artificial Intelligence & Data Science',
+            faculty_name: currentUser.name || 'Dr. S. Meenakshi',
+            created_at: new Date().toISOString(),
+          }))
+        : DEFAULT_SESSIONS;
+
+      setSessions(fallback);
+      const chosen = activeSession || fallback[0];
+      setSelectedSession(chosen);
+      setActiveSession(chosen);
       setStudents(generateMockStudents(64));
     }
   };
@@ -300,7 +343,7 @@ export const AcademicWorkspacePage: React.FC = () => {
                     {s.student_name}
                   </td>
                   <td className="py-2.5 px-4 text-slate-500">
-                    {selectedSession?.department || 'Computer Science & Engineering'}
+                    {selectedSession?.department || 'Department of Artificial Intelligence & Data Science'}
                   </td>
                   <td className="py-2.5 px-4 text-center">
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -314,16 +357,18 @@ export const AcademicWorkspacePage: React.FC = () => {
         </div>
 
         {/* Footer Next Action */}
-        <div className="pt-4 flex items-center justify-between border-t border-slate-100">
-          <span className="text-xs text-slate-500">
-            Student roster confirmed. Proceed to Module 3 to upload assessment Excel workbooks.
-          </span>
+        <div className="pt-4 flex items-center justify-end border-t border-slate-100">
           <Button
-            onClick={() => setCurrentPage('import-hub')}
-            className="bg-brand-600 hover:bg-brand-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-md"
+            onClick={() => {
+              if (selectedSession) {
+                setActiveSession(selectedSession);
+              }
+              setCurrentPage('import-hub');
+            }}
+            className="bg-brand-600 hover:bg-brand-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-md flex items-center gap-2"
           >
-            Go to Module 3: Assessment Import Hub
-            <ArrowRight className="w-4 h-4 ml-2" />
+            Next
+            <ArrowRight className="w-4 h-4 ml-1" />
           </Button>
         </div>
       </div>

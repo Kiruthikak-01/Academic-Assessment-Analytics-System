@@ -5,6 +5,7 @@ import { storageService } from '../services/storageService';
 import type { ClassSession } from '../types/importHub';
 
 export type NavigationPage = 
+  | 'staff-academic-hub'
   | 'staff-center'
   | 'academic-workspace'
   | 'import-hub'
@@ -46,7 +47,7 @@ interface AssessmentContextType {
 const AssessmentContext = createContext<AssessmentContextType | undefined>(undefined);
 
 export const AssessmentProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentPage, setCurrentPage] = useState<NavigationPage>('staff-center');
+  const [currentPage, setCurrentPage] = useState<NavigationPage>('staff-academic-hub');
   const [history, setHistory] = useState<HistoryRecord[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [config, setConfig] = useState<AssessmentConfig>(storageService.getConfig());

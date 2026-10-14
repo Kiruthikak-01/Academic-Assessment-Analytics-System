@@ -22,12 +22,11 @@ export const MobileNav: React.FC<MobileNavProps> = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   const navItems: { id: NavigationPage; num: string; label: string; icon: React.ReactNode }[] = [
-    { id: 'staff-center', num: '1', label: '1. Staff Command Center', icon: <UserCheck className="w-5 h-5 text-amber-400" /> },
-    { id: 'academic-workspace', num: '2', label: '2. Academic Workspace', icon: <BookOpen className="w-5 h-5 text-sky-400" /> },
-    { id: 'import-hub', num: '3', label: '3. Assessment Import Hub', icon: <FileSpreadsheet className="w-5 h-5 text-emerald-400" /> },
-    { id: 'smart-evaluation', num: '4', label: '4. Smart Evaluation Engine', icon: <Calculator className="w-5 h-5 text-indigo-400" /> },
-    { id: 'outcome-intelligence', num: '5', label: '5. Outcome Intelligence', icon: <BrainCircuit className="w-5 h-5 text-purple-400" /> },
-    { id: 'reports', num: '6', label: '6. Report & Evidence Center', icon: <FileCheck2 className="w-5 h-5 text-rose-400" /> },
+    { id: 'staff-academic-hub', num: '1', label: '1. Staff & Academic Workspace', icon: <UserCheck className="w-5 h-5 text-amber-400" /> },
+    { id: 'import-hub', num: '2', label: '2. Assessment Import Hub', icon: <FileSpreadsheet className="w-5 h-5 text-emerald-400" /> },
+    { id: 'smart-evaluation', num: '3', label: '3. Smart Evaluation Engine', icon: <Calculator className="w-5 h-5 text-indigo-400" /> },
+    { id: 'outcome-intelligence', num: '4', label: '4. Outcome Intelligence', icon: <BrainCircuit className="w-5 h-5 text-purple-400" /> },
+    { id: 'reports', num: '5', label: '5. Report & Evidence Center', icon: <FileCheck2 className="w-5 h-5 text-rose-400" /> },
   ];
 
   const handleSelect = (page: NavigationPage) => {

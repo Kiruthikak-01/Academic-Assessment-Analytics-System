@@ -52,15 +52,15 @@ export const DirectCalcPage: React.FC = () => {
   const [student, setStudent] = useState<Student>({
     id: activeCalcStudent?.id || `std-${Date.now()}`,
     name: activeCalcStudent?.name || 'Arun Kumar',
-    registerNumber: activeCalcStudent?.registerNumber || '23CSE101',
-    department: activeCalcStudent?.department || 'Computer Science and Engineering',
-    programme: activeCalcStudent?.programme || 'B.E.',
+    registerNumber: activeCalcStudent?.registerNumber || '71762108001',
+    department: activeCalcStudent?.department || 'Artificial Intelligence & Data Science',
+    programme: activeCalcStudent?.programme || 'B.Tech.',
     semester: activeCalcStudent?.semester || 'V',
     section: activeCalcStudent?.section || 'A',
     academicYear: activeCalcStudent?.academicYear || '2025-2026',
-    courseCode: activeCalcStudent?.courseCode || 'CS501',
-    courseName: activeCalcStudent?.courseName || 'Data Structures & Algorithms',
-    facultyName: activeCalcStudent?.facultyName || 'Dr. R. Meenakshi'
+    courseCode: activeCalcStudent?.courseCode || 'AD501',
+    courseName: activeCalcStudent?.courseName || 'Deep Learning & Neural Networks',
+    facultyName: activeCalcStudent?.facultyName || 'Dr. S. Meenakshi'
   });
 
   // Helper generator for default Midsem structure
@@ -595,7 +595,7 @@ export const DirectCalcPage: React.FC = () => {
               label="Department"
               value={student.department}
               onChange={e => setStudent({ ...student, department: e.target.value })}
-              placeholder="e.g. Computer Science and Engineering"
+              placeholder="e.g. Artificial Intelligence & Data Science"
             />
             <Input
               label="Programme"

@@ -227,16 +227,13 @@ export const SmartEvaluationEnginePage: React.FC = () => {
         </div>
 
         {/* Footer Next Action */}
-        <div className="pt-4 flex items-center justify-between border-t border-slate-100">
-          <span className="text-xs text-slate-500">
-            Final CO calculation complete. Proceed to Module 5 to roll up CO attainment into PO/PSO mapping matrix.
-          </span>
+        <div className="pt-4 flex items-center justify-end border-t border-slate-100">
           <Button
             onClick={() => setCurrentPage('outcome-intelligence')}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-md"
+            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-md flex items-center gap-2"
           >
-            Go to Module 5: Outcome Intelligence
-            <ArrowRight className="w-4 h-4 ml-2" />
+            Next
+            <ArrowRight className="w-4 h-4 ml-1" />
           </Button>
         </div>
       </div>

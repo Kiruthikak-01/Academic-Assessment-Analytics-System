@@ -55,9 +55,9 @@ import { runConsolidatedCalculation } from '../services/calculationService';
 type StepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
 const initialCourseSetup: CourseSetupData = {
-  courseCode: 'CS301',
-  courseName: 'Data Structures & Algorithms',
-  department: 'Computer Science & Engineering',
+  courseCode: 'AD501',
+  courseName: 'Deep Learning & Neural Networks',
+  department: 'Artificial Intelligence & Data Science',
   programme: 'B.Tech',
   semester: '3',
   section: 'A',

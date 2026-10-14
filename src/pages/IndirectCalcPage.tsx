@@ -31,15 +31,15 @@ export const IndirectCalcPage: React.FC = () => {
   const [student, setStudent] = useState<Student>({
     id: activeCalcStudent?.id || `std-${Date.now()}`,
     name: activeCalcStudent?.name || 'Priya Sharma',
-    registerNumber: activeCalcStudent?.registerNumber || '23CSE102',
-    department: activeCalcStudent?.department || 'Computer Science and Engineering',
-    programme: activeCalcStudent?.programme || 'B.E.',
+    registerNumber: activeCalcStudent?.registerNumber || '71762108002',
+    department: activeCalcStudent?.department || 'Artificial Intelligence & Data Science',
+    programme: activeCalcStudent?.programme || 'B.Tech.',
     semester: activeCalcStudent?.semester || 'V',
     section: activeCalcStudent?.section || 'A',
     academicYear: activeCalcStudent?.academicYear || '2025-2026',
-    courseCode: activeCalcStudent?.courseCode || 'CS501',
-    courseName: activeCalcStudent?.courseName || 'Data Structures & Algorithms',
-    facultyName: activeCalcStudent?.facultyName || 'Dr. R. Meenakshi'
+    courseCode: activeCalcStudent?.courseCode || 'AD501',
+    courseName: activeCalcStudent?.courseName || 'Deep Learning & Neural Networks',
+    facultyName: activeCalcStudent?.facultyName || 'Dr. S. Meenakshi'
   });
 
   const [numberOfResponses, setNumberOfResponses] = useState<number>(48);

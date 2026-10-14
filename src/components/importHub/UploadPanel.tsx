@@ -9,6 +9,8 @@ import {
   AlertCircle,
   FileText,
   Layers,
+  Download,
+  Sparkles,
 } from 'lucide-react';
 import { Button } from '../ui/Button';
 import type { AssessmentType, SheetInfo, UploadStatus } from '../../types/importHub';
@@ -23,6 +25,8 @@ interface UploadPanelProps {
   onFileSelect: (file: File) => void;
   onParse: () => void;
   onClear: () => void;
+  onDownloadSample?: () => void;
+  onLoadSampleData?: () => void;
   isParsing?: boolean;
 }
 
@@ -64,6 +68,8 @@ export const UploadPanel: React.FC<UploadPanelProps> = ({
   onFileSelect,
   onParse,
   onClear,
+  onDownloadSample,
+  onLoadSampleData,
   isParsing = false,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -180,17 +186,47 @@ export const UploadPanel: React.FC<UploadPanelProps> = ({
             Expected Headers: <span className="text-brand-600">{info.sampleCols}</span>
           </div>
 
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              fileInputRef.current?.click();
-            }}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-600/20 transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
-          >
-            <FileSpreadsheet className="w-4 h-4" />
-            Choose Excel File
-          </button>
+          <div className="flex flex-wrap items-center justify-center gap-3 mt-2">
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                fileInputRef.current?.click();
+              }}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-brand-600/20 transition hover:bg-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              Choose Excel File
+            </button>
+
+            {onDownloadSample && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onDownloadSample();
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white border border-slate-300 px-4 py-2 text-xs font-bold text-slate-700 shadow-2xs hover:bg-slate-50 transition"
+              >
+                <Download className="w-3.5 h-3.5 text-brand-600" />
+                Download Sample Template
+              </button>
+            )}
+
+            {onLoadSampleData && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onLoadSampleData();
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-300 px-4 py-2 text-xs font-bold text-emerald-800 shadow-2xs hover:bg-emerald-100 transition"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                Load Sample Test Data
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Sheet Selection if multiple sheets exist */}

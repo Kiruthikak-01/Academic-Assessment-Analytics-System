@@ -5,6 +5,7 @@ import { Layout } from './components/layout/Layout';
 import { CITPreloader } from './components/auth/CITPreloader';
 import { StaffLoginScreen, StaffUser } from './components/auth/StaffLoginScreen';
 
+import { StaffAcademicHubPage } from './pages/StaffAcademicHubPage';
 import { StaffCommandCenterPage } from './pages/StaffCommandCenterPage';
 import { AcademicWorkspacePage } from './pages/AcademicWorkspacePage';
 import { AssessmentImportHubPage } from './pages/AssessmentImportHubPage';
@@ -21,10 +22,12 @@ const NavigationRouter: React.FC<NavigationRouterProps> = ({ currentUser, onLogo
   const { currentPage } = useAssessment();
 
   switch (currentPage) {
+    case 'staff-academic-hub':
+      return <StaffAcademicHubPage currentUser={currentUser} onLogout={onLogout} />;
     case 'staff-center':
-      return <StaffCommandCenterPage currentUser={currentUser} onLogout={onLogout} />;
+      return <StaffAcademicHubPage currentUser={currentUser} onLogout={onLogout} />;
     case 'academic-workspace':
-      return <AcademicWorkspacePage />;
+      return <StaffAcademicHubPage currentUser={currentUser} onLogout={onLogout} />;
     case 'import-hub':
       return <AssessmentImportHubPage />;
     case 'smart-evaluation':
@@ -34,7 +37,7 @@ const NavigationRouter: React.FC<NavigationRouterProps> = ({ currentUser, onLogo
     case 'reports':
       return <ReportEvidenceCenterPage />;
     default:
-      return <StaffCommandCenterPage currentUser={currentUser} onLogout={onLogout} />;
+      return <StaffAcademicHubPage currentUser={currentUser} onLogout={onLogout} />;
   }
 };
 

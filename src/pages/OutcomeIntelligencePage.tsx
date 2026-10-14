@@ -212,16 +212,13 @@ export const OutcomeIntelligencePage: React.FC = () => {
         </div>
 
         {/* Next Action */}
-        <div className="pt-4 flex items-center justify-between border-t border-slate-100">
-          <span className="text-xs text-slate-500">
-            PO & PSO attainment rollup matrix calculated. Proceed to Module 6 for final audit trails and Excel export.
-          </span>
+        <div className="pt-4 flex items-center justify-end border-t border-slate-100">
           <Button
             onClick={() => setCurrentPage('reports')}
-            className="bg-purple-600 hover:bg-purple-700 text-white font-bold px-5 py-2.5 rounded-xl shadow-md"
+            className="bg-purple-600 hover:bg-purple-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-md flex items-center gap-2"
           >
-            Go to Module 6: Report & Evidence Center
-            <ArrowRight className="w-4 h-4 ml-2" />
+            Next
+            <ArrowRight className="w-4 h-4 ml-1" />
           </Button>
         </div>
       </div>

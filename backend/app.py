@@ -9,6 +9,7 @@ from flask_cors import CORS
 from db import init_db
 from routes.import_routes import import_bp
 from routes.class_routes import class_bp
+from routes.auth_routes import auth_bp
 
 
 def create_app() -> Flask:
@@ -20,6 +21,7 @@ def create_app() -> Flask:
     app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024  # 16 MB max upload
 
     # Register blueprints
+    app.register_blueprint(auth_bp)
     app.register_blueprint(import_bp)
     app.register_blueprint(class_bp)
 

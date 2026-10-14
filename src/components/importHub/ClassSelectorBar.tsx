@@ -3,6 +3,7 @@ import { PlusCircle, BookOpen, ChevronDown, Users, Check, Loader2 } from 'lucide
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { importHubService } from '../../services/importHubService';
+import { DEPARTMENTS } from '../../constants/departments';
 import type { ClassSession } from '../../types/importHub';
 
 interface ClassSelectorBarProps {
@@ -35,7 +36,7 @@ export const ClassSelectorBar: React.FC<ClassSelectorBarProps> = ({
     academic_year: '2026-27',
     student_year: 3,
     section: 'A',
-    department: '',
+    department: 'Department of Artificial Intelligence & Data Science',
     faculty_name: '',
     student_list_raw: '', // newline-separated register numbers
   });
@@ -202,12 +203,20 @@ export const ClassSelectorBar: React.FC<ClassSelectorBarProps> = ({
                 {SECTIONS.map((s) => <option key={s}>{s}</option>)}
               </select>
             </div>
-            <Input
-              label="Department"
-              placeholder="e.g. Computer Science"
-              value={form.department}
-              onChange={(e) => setForm((f) => ({ ...f, department: e.target.value }))}
-            />
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Department *</label>
+              <select
+                className="w-full appearance-none bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"
+                value={form.department}
+                onChange={(e) => setForm((f) => ({ ...f, department: e.target.value }))}
+              >
+                {DEPARTMENTS.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
+            </div>
             <Input
               label="Faculty Name"
               placeholder="e.g. Dr. Meenakshi"

@@ -22,9 +22,21 @@ const BASE = '/api';
 
 async function request<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, options);
-  const data = await res.json();
+  let data: any = null;
+  try {
+    const text = await res.text();
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
+  }
   if (!res.ok) {
-    throw new Error(data.error || `Request failed: ${res.status}`);
+    const errorMsg =
+      data?.error ||
+      data?.message ||
+      (res.status === 502 || res.status === 504
+        ? 'Could not connect to Flask backend server on port 5000.'
+        : `Request failed: ${res.status}`);
+    throw new Error(errorMsg);
   }
   return data as T;
 }

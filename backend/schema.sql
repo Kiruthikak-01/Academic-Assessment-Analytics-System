@@ -93,3 +93,29 @@ CREATE TABLE IF NOT EXISTS feedback_responses (
 CREATE INDEX IF NOT EXISTS idx_ar_session ON assessment_records(session_id, assessment_type);
 CREATE INDEX IF NOT EXISTS idx_fr_session ON feedback_responses(session_id);
 CREATE INDEX IF NOT EXISTS idx_cs_session ON class_students(session_id);
+
+-- ============================================================
+-- staff_users: official registered faculty members and teachers
+-- Followed-up database for storing known & registered staff details
+-- ============================================================
+CREATE TABLE IF NOT EXISTS staff_users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    username TEXT UNIQUE NOT NULL,
+    staff_id TEXT UNIQUE NOT NULL,       -- e.g. "CIT-FAC-1082"
+    college_id_number TEXT,              -- e.g. "CIT-1956-FAC-1082"
+    department TEXT NOT NULL DEFAULT 'Department of Artificial Intelligence & Data Science',
+    email TEXT UNIQUE NOT NULL,          -- e.g. "s.meenakshi@cit.edu.in"
+    password_hash TEXT NOT NULL,
+    qualification TEXT DEFAULT '',
+    experience TEXT DEFAULT '',
+    position TEXT DEFAULT 'Assistant Professor',
+    avatar_url TEXT DEFAULT '',
+    handled_subjects TEXT DEFAULT '[]',  -- JSON string of HandledSubject[]
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_staff_email ON staff_users(email);
+CREATE INDEX IF NOT EXISTS idx_staff_staff_id ON staff_users(staff_id);
+CREATE INDEX IF NOT EXISTS idx_staff_username ON staff_users(username);

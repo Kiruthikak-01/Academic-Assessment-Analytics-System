@@ -22,6 +22,10 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileNav, currentUser }) 
   const { currentPage, setCurrentPage } = useAssessment();
 
   const titles: Record<string, { title: string; subtitle?: string }> = {
+    'staff-academic-hub': {
+      title: 'Staff & Academic Workspace',
+      subtitle: 'Faculty details, assigned courses, class session selector, and enrolled student roster.',
+    },
     'staff-center': {
       title: 'Staff Dashboard',
       subtitle: 'Coimbatore Institute of Technology (CIT) OBE System',
@@ -48,7 +52,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileNav, currentUser }) 
     },
   };
 
-  const currentMeta = titles[currentPage] || titles['staff-center'];
+  const currentMeta = titles[currentPage] || titles['staff-academic-hub'];
   const initials = currentUser ? getInitials(currentUser.name) : 'CIT';
 
   return (
@@ -76,13 +80,13 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMobileNav, currentUser }) 
           </div>
         </div>
 
-        {/* Back Button — visible on all pages except the entry-point staff-center */}
-        {currentPage !== 'staff-center' && (
+        {/* Back Button — visible on all pages except the entry-point staff-academic-hub */}
+        {currentPage !== 'staff-academic-hub' && currentPage !== 'staff-center' && (
           <button
             onClick={() => {
-              const order: NavigationPage[] = ['staff-center', 'academic-workspace', 'import-hub', 'smart-evaluation', 'outcome-intelligence', 'reports'];
+              const order: NavigationPage[] = ['staff-academic-hub', 'import-hub', 'smart-evaluation', 'outcome-intelligence', 'reports'];
               const idx = order.indexOf(currentPage);
-              const prevPage = idx > 0 ? order[idx - 1] : 'staff-center';
+              const prevPage = idx > 0 ? order[idx - 1] : 'staff-academic-hub';
               setCurrentPage(prevPage);
             }}
             className="flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900 hover:bg-slate-100 px-3 py-2 rounded-xl border border-slate-200 transition-all duration-200 ml-2"

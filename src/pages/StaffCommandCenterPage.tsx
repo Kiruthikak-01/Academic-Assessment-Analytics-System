@@ -25,11 +25,17 @@ import {
   Sunset,
   Users,
   Layers,
+  Database,
+  Plus,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 
-import { useAssessment, NavigationPage } from '../context/AssessmentContext';
+import { useAssessment } from '../context/AssessmentContext';
 import { Button } from '../components/ui/Button';
-import type { StaffUser } from '../components/auth/StaffLoginScreen';
+import type { StaffUser, HandledSubject } from '../components/auth/StaffLoginScreen';
+import { authService } from '../services/authService';
+import type { ClassSession } from '../types/importHub';
 
 interface StaffCommandCenterPageProps {
   currentUser?: StaffUser;
@@ -40,16 +46,16 @@ const DEFAULT_STAFF: StaffUser = {
   name: 'Dr. S. Meenakshi',
   staffId: 'CIT-FAC-1082',
   collegeIdNumber: 'CIT-1956-FAC-1082',
-  department: 'Department of Computer Science & Engineering',
+  department: 'Department of Artificial Intelligence & Data Science',
   email: 's.meenakshi@cit.edu.in',
-  qualification: 'Ph.D. in Computer Science & Engineering (M.E., B.E.)',
+  qualification: 'Ph.D. in Artificial Intelligence & Data Science',
   experience: '17+ Years of Academic & Research Experience',
   position: 'Professor & Head of Department (HOD)',
   avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=256',
   handledSubjects: [
-    { code: 'CS501', name: 'Data Structures & Algorithms', yearSec: '3rd Year, Sec A', academicYear: '2025-2026', semester: '5th Semester', credits: '4 Credits', studentCount: 64 },
-    { code: 'CS502', name: 'Operating Systems & Kernel Design', yearSec: '3rd Year, Sec B', academicYear: '2025-2026', semester: '5th Semester', credits: '4 Credits', studentCount: 62 },
-    { code: 'CS701', name: 'Advanced Machine Learning & AI', yearSec: '4th Year, Sec A', academicYear: '2025-2026', semester: '7th Semester', credits: '3 Credits', studentCount: 58 },
+    { code: 'AD501', name: 'Deep Learning & Neural Networks', yearSec: '3rd Year, Sec A', academicYear: '2025-2026', semester: '5th Semester', credits: '4 Credits', studentCount: 60 },
+    { code: 'AD502', name: 'Big Data Analytics & Systems', yearSec: '3rd Year, Sec B', academicYear: '2025-2026', semester: '5th Semester', credits: '4 Credits', studentCount: 60 },
+    { code: 'AD701', name: 'Computer Vision & Generative AI', yearSec: '4th Year, Sec A', academicYear: '2025-2026', semester: '7th Semester', credits: '3 Credits', studentCount: 58 },
   ],
 };
 
@@ -70,16 +76,116 @@ export const StaffCommandCenterPage: React.FC<StaffCommandCenterPageProps> = ({
   currentUser = DEFAULT_STAFF,
   onLogout,
 }) => {
-  const { setCurrentPage } = useAssessment();
+  const { setCurrentPage, setActiveSession } = useAssessment();
   const [staff, setStaff] = useState<StaffUser>(currentUser);
   const greeting = getGreetingDetails();
+
+  // Dynamic Course State
+  const [showCourseModal, setShowCourseModal] = useState(false);
+  const [courseFormMode, setCourseFormMode] = useState<'add' | 'edit'>('add');
+  const [editingCourseIndex, setEditingCourseIndex] = useState<number | null>(null);
+  const [courseForm, setCourseForm] = useState({
+    code: '',
+    name: '',
+    yearSec: '3rd Year, Sec A',
+    academicYear: '2025-2026',
+    semester: '5th Semester',
+    credits: '4 Credits',
+    studentCount: 60,
+  });
+
+  const handleOpenAddCourse = () => {
+    setCourseFormMode('add');
+    setEditingCourseIndex(null);
+    setCourseForm({
+      code: '',
+      name: '',
+      yearSec: '3rd Year, Sec A',
+      academicYear: '2025-2026',
+      semester: '5th Semester',
+      credits: '4 Credits',
+      studentCount: 60,
+    });
+    setShowCourseModal(true);
+  };
+
+  const handleOpenEditCourse = (sub: HandledSubject, index: number) => {
+    setCourseFormMode('edit');
+    setEditingCourseIndex(index);
+    setCourseForm({
+      code: sub.code,
+      name: sub.name,
+      yearSec: sub.yearSec || '3rd Year, Sec A',
+      academicYear: sub.academicYear || '2025-2026',
+      semester: sub.semester || '5th Semester',
+      credits: String(sub.credits || '4 Credits'),
+      studentCount: sub.studentCount || 60,
+    });
+    setShowCourseModal(true);
+  };
+
+  const handleSaveCourse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!courseForm.code.trim() || !courseForm.name.trim()) return;
+
+    const courseObj: HandledSubject = {
+      code: courseForm.code.trim().toUpperCase(),
+      name: courseForm.name.trim(),
+      yearSec: courseForm.yearSec.trim(),
+      academicYear: courseForm.academicYear.trim(),
+      semester: courseForm.semester.trim(),
+      credits: courseForm.credits.trim(),
+      studentCount: Number(courseForm.studentCount) || 60,
+    };
+
+    let updatedSubjects: HandledSubject[];
+    if (courseFormMode === 'add') {
+      updatedSubjects = [...(staff.handledSubjects || []), courseObj];
+    } else if (editingCourseIndex !== null) {
+      updatedSubjects = [...(staff.handledSubjects || [])];
+      updatedSubjects[editingCourseIndex] = courseObj;
+    } else {
+      updatedSubjects = staff.handledSubjects || [];
+    }
+
+    setStaff((prev) => ({ ...prev, handledSubjects: updatedSubjects }));
+    if (staff.id) {
+      await authService.updateStaffProfile(staff.id, { handledSubjects: updatedSubjects });
+    }
+    setShowCourseModal(false);
+  };
+
+  const handleDeleteCourse = async (index: number) => {
+    if (!window.confirm('Are you sure you want to delete this course from your assigned subjects?')) return;
+    const updatedSubjects = (staff.handledSubjects || []).filter((_, i) => i !== index);
+    setStaff((prev) => ({ ...prev, handledSubjects: updatedSubjects }));
+    if (staff.id) {
+      await authService.updateStaffProfile(staff.id, { handledSubjects: updatedSubjects });
+    }
+  };
+
+  const handleOpenCourse = (sub: HandledSubject, index: number) => {
+    const sessionObj: ClassSession = {
+      id: index + 1,
+      subject_code: sub.code,
+      subject_name: sub.name,
+      academic_year: sub.academicYear || '2025-2026',
+      student_year: sub.yearSec?.includes('4th') ? 4 : (sub.yearSec?.includes('2nd') ? 2 : (sub.yearSec?.includes('1st') ? 1 : 3)),
+      section: sub.yearSec?.includes('B') ? 'B' : (sub.yearSec?.includes('C') ? 'C' : 'A'),
+      department: 'Department of Artificial Intelligence & Data Science',
+      faculty_name: staff.name,
+      created_at: new Date().toISOString(),
+    };
+    setActiveSession(sessionObj);
+    setCurrentPage('academic-workspace');
+  };
 
   // Edit Profile Modal State
   const [showEditModal, setShowEditModal] = useState(false);
   const [editForm, setEditForm] = useState({
     name: staff.name,
     position: staff.position,
-    department: staff.department,
+    department: 'Department of Artificial Intelligence & Data Science',
     collegeIdNumber: staff.collegeIdNumber,
     qualification: staff.qualification,
     experience: staff.experience,
@@ -88,18 +194,25 @@ export const StaffCommandCenterPage: React.FC<StaffCommandCenterPageProps> = ({
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [passForm, setPassForm] = useState({ current: '', newPass: '', confirm: '' });
   const [passSuccess, setPassSuccess] = useState(false);
+  const [passError, setPassError] = useState<string | null>(null);
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    const updated = {
+      name: editForm.name.trim() || staff.name,
+      position: editForm.position.trim() || staff.position,
+      department: 'Department of Artificial Intelligence & Data Science',
+      collegeIdNumber: editForm.collegeIdNumber.trim() || staff.collegeIdNumber,
+      qualification: editForm.qualification.trim() || staff.qualification,
+      experience: editForm.experience.trim() || staff.experience,
+    };
     setStaff((prev) => ({
       ...prev,
-      name: editForm.name.trim() || prev.name,
-      position: editForm.position.trim() || prev.position,
-      department: editForm.department,
-      collegeIdNumber: editForm.collegeIdNumber.trim() || prev.collegeIdNumber,
-      qualification: editForm.qualification.trim() || prev.qualification,
-      experience: editForm.experience.trim() || prev.experience,
+      ...updated,
     }));
+    if (staff.id) {
+      await authService.updateStaffProfile(staff.id, updated);
+    }
     setShowEditModal(false);
   };
 
@@ -144,7 +257,7 @@ export const StaffCommandCenterPage: React.FC<StaffCommandCenterPageProps> = ({
                 {displayName}
               </h1>
               <p className="text-slate-300 text-xs sm:text-sm mt-0.5">
-                {staff.position} • {greeting.subText}
+                {staff.position}
               </p>
             </div>
           </div>
@@ -277,54 +390,98 @@ export const StaffCommandCenterPage: React.FC<StaffCommandCenterPageProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-slate-900">Assigned Courses</h3>
-              <p className="text-xs text-slate-500">Quick access to your active subjects</p>
+              <p className="text-xs text-slate-500">Manage and select subjects you are teaching</p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold border border-amber-300">
-            <BookOpen className="w-3.5 h-3.5" /> {staff.handledSubjects.length} Subjects
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleOpenAddCourse}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold shadow-xs transition"
+            >
+              <Plus className="w-3.5 h-3.5" /> Add Course
+            </button>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-bold border border-amber-300">
+              <BookOpen className="w-3.5 h-3.5" /> {(staff.handledSubjects || []).length} Subjects
+            </span>
+          </div>
         </div>
 
         <div className="space-y-2.5">
-          {staff.handledSubjects.map((sub) => (
-            <div
-              key={sub.code}
-              className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3 text-xs hover:border-amber-300 transition"
-            >
-              <div>
-                <div className="font-bold text-slate-900 flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-md bg-slate-900 text-amber-400 font-mono text-[11px] font-bold">
-                    {sub.code}
-                  </span>
-                  <span>{sub.name}</span>
+          {(staff.handledSubjects || []).length === 0 ? (
+            <div className="p-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-300">
+              <BookOpen className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+              <p className="text-xs font-bold text-slate-700">No courses added yet</p>
+              <p className="text-[11px] text-slate-500 mt-1 mb-3">Click "+ Add Course" above to enter what subject you are teaching.</p>
+              <button
+                onClick={handleOpenAddCourse}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-amber-400 text-xs font-bold transition hover:bg-slate-800"
+              >
+                <Plus className="w-3.5 h-3.5" /> Enter Course Details
+              </button>
+            </div>
+          ) : (
+            (staff.handledSubjects || []).map((sub, idx) => (
+              <div
+                key={`${sub.code}-${idx}`}
+                className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3 text-xs hover:border-amber-300 transition"
+              >
+                <div>
+                  <div className="font-bold text-slate-900 flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-md bg-slate-900 text-amber-400 font-mono text-[11px] font-bold">
+                      {sub.code}
+                    </span>
+                    <span>{sub.name}</span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 mt-1">
+                    {sub.yearSec} • {sub.semester || '5th Semester'}
+                    {sub.credits && <span className="ml-2 text-amber-700 font-semibold">{sub.credits}</span>}
+                    {sub.studentCount && <span className="ml-2">• {sub.studentCount} Students</span>}
+                  </div>
                 </div>
-                <div className="text-[11px] text-slate-500 mt-1">
-                  {sub.yearSec} • {sub.semester || '5th Semester'}
-                  {sub.credits && <span className="ml-2 text-amber-700 font-semibold">{sub.credits}</span>}
-                  {sub.studentCount && <span className="ml-2">• {sub.studentCount} Students</span>}
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-amber-700 hover:bg-amber-100/70 text-xs font-bold px-2.5"
+                    onClick={() => handleOpenCourse(sub, idx)}
+                  >
+                    Open
+                  </Button>
+                  <button
+                    onClick={() => handleOpenEditCourse(sub, idx)}
+                    title="Edit Course"
+                    className="p-1.5 text-slate-500 hover:text-amber-700 hover:bg-amber-100/60 rounded-lg transition"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => handleDeleteCourse(idx)}
+                    title="Delete Course"
+                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
-
-              <Button
-                size="sm"
-                variant="ghost"
-                className="text-amber-700 hover:bg-amber-50 text-xs font-bold shrink-0"
-                onClick={() => setCurrentPage('academic-workspace')}
-              >
-                Open
-              </Button>
-            </div>
-          ))}
+            ))
+          )}
         </div>
 
         <div className="pt-2 flex flex-col gap-2">
-          {/* Next button — stacked style matching design reference */}
+          {/* Next button */}
           <button
-            onClick={() => setCurrentPage('academic-workspace')}
-            className="w-full flex flex-col items-center justify-center bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-bold rounded-2xl py-4 border border-amber-400/30 shadow-lg transition-all duration-200 group"
+            onClick={() => {
+              if (staff.handledSubjects && staff.handledSubjects.length > 0) {
+                handleOpenCourse(staff.handledSubjects[0], 0);
+              } else {
+                setCurrentPage('academic-workspace');
+              }
+            }}
+            className="w-full flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-bold rounded-2xl py-3.5 border border-amber-400/30 shadow-lg transition-all duration-200 group"
           >
-            <span className="text-sm font-bold tracking-wide text-amber-300">Go to Module 2: Academic Workspace</span>
-            <span className="mt-1 text-lg text-amber-400 group-hover:translate-x-1 transition-transform duration-200">→</span>
+            <span className="text-base font-bold tracking-wide text-amber-300">Next</span>
+            <ArrowRight className="w-5 h-5 text-amber-400 group-hover:translate-x-1 transition-transform duration-200" />
           </button>
 
           {/* Back / Secondary action */}
@@ -338,6 +495,120 @@ export const StaffCommandCenterPage: React.FC<StaffCommandCenterPageProps> = ({
           )}
         </div>
       </div>
+
+      {/* Course Add / Edit Modal */}
+      {showCourseModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-2 border-amber-300 space-y-4">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <BookMarked className="w-5 h-5 text-amber-600" />
+                {courseFormMode === 'add' ? 'Enter Course Being Taught' : 'Edit Course Details'}
+              </h3>
+              <button
+                onClick={() => setShowCourseModal(false)}
+                className="text-slate-400 hover:text-slate-700 text-lg font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveCourse} className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[11px]">Course Code *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. AD501"
+                    value={courseForm.code}
+                    onChange={(e) => setCourseForm((f) => ({ ...f, code: e.target.value }))}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold font-mono focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[11px]">Academic Year</label>
+                  <input
+                    type="text"
+                    placeholder="2025-2026"
+                    value={courseForm.academicYear}
+                    onChange={(e) => setCourseForm((f) => ({ ...f, academicYear: e.target.value }))}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[11px]">Course / Subject Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Deep Learning & Neural Networks"
+                  value={courseForm.name}
+                  onChange={(e) => setCourseForm((f) => ({ ...f, name: e.target.value }))}
+                  className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[11px]">Year & Section</label>
+                  <input
+                    type="text"
+                    placeholder="3rd Year, Sec A"
+                    value={courseForm.yearSec}
+                    onChange={(e) => setCourseForm((f) => ({ ...f, yearSec: e.target.value }))}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[11px]">Semester</label>
+                  <input
+                    type="text"
+                    placeholder="5th Semester"
+                    value={courseForm.semester}
+                    onChange={(e) => setCourseForm((f) => ({ ...f, semester: e.target.value }))}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[11px]">Credits</label>
+                  <input
+                    type="text"
+                    placeholder="4 Credits"
+                    value={courseForm.credits}
+                    onChange={(e) => setCourseForm((f) => ({ ...f, credits: e.target.value }))}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1 uppercase tracking-wider text-[11px]">Estimated Students</label>
+                  <input
+                    type="number"
+                    min="1"
+                    placeholder="60"
+                    value={courseForm.studentCount}
+                    onChange={(e) => setCourseForm((f) => ({ ...f, studentCount: Number(e.target.value) }))}
+                    className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-amber-500"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                <Button variant="outline" size="sm" type="button" onClick={() => setShowCourseModal(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" size="sm" className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold">
+                  {courseFormMode === 'add' ? 'Save Course' : 'Update Course'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
 
 
@@ -394,11 +665,13 @@ export const StaffCommandCenterPage: React.FC<StaffCommandCenterPageProps> = ({
                   onChange={(e) => setEditForm((f) => ({ ...f, department: e.target.value }))}
                   className="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-amber-500"
                 >
-                  <option value="Department of Computer Science & Engineering">Department of Computer Science & Engineering</option>
-                  <option value="Department of Information Technology">Department of Information Technology</option>
-                  <option value="Department of Electronics & Communication">Department of Electronics & Communication</option>
-                  <option value="Department of Electrical & Electronics">Department of Electrical & Electronics</option>
-                  <option value="Department of Mechanical Engineering">Department of Mechanical Engineering</option>
+                  <option value="Department of Computer Science & Engineering">Department of Computer Science & Engineering (CSE)</option>
+                  <option value="Department of Electronics & Communication Engineering">Department of Electronics & Communication Engineering (ECE)</option>
+                  <option value="Department of Electrical & Electronics Engineering">Department of Electrical & Electronics Engineering (EEE)</option>
+                  <option value="Department of Civil Engineering">Department of Civil Engineering (CIVIL)</option>
+                  <option value="Department of Artificial Intelligence & Data Science">Department of Artificial Intelligence & Data Science (AI & DS)</option>
+                  <option value="Department of Mechanical Engineering">Department of Mechanical Engineering (MECH)</option>
+                  <option value="Department of Information Technology">Department of Information Technology (IT)</option>
                 </select>
               </div>
 
@@ -449,7 +722,13 @@ export const StaffCommandCenterPage: React.FC<StaffCommandCenterPageProps> = ({
 
             {passSuccess && (
               <div className="p-3 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-semibold">
-                ✓ Security password updated successfully!
+                ✓ Security password updated successfully in database!
+              </div>
+            )}
+
+            {passError && (
+              <div className="p-3 bg-rose-50 text-rose-800 border border-rose-200 rounded-xl text-xs font-semibold">
+                ✕ {passError}
               </div>
             )}
 
@@ -484,16 +763,31 @@ export const StaffCommandCenterPage: React.FC<StaffCommandCenterPageProps> = ({
             </div>
 
             <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
-              <Button variant="outline" size="sm" onClick={() => setShowPasswordModal(false)}>Cancel</Button>
+              <Button variant="outline" size="sm" onClick={() => { setShowPasswordModal(false); setPassError(null); }}>Cancel</Button>
               <Button
                 size="sm"
                 className="bg-amber-600 text-white font-bold"
-                onClick={() => {
-                  setPassSuccess(true);
-                  setTimeout(() => {
-                    setPassSuccess(false);
-                    setShowPasswordModal(false);
-                  }, 1200);
+                onClick={async () => {
+                  setPassError(null);
+                  if (!passForm.current || !passForm.newPass) {
+                    setPassError('Please enter current and new password.');
+                    return;
+                  }
+                  if (passForm.newPass !== passForm.confirm) {
+                    setPassError('New passwords do not match.');
+                    return;
+                  }
+                  const res = await authService.changePassword(staff.email, passForm.current, passForm.newPass);
+                  if (res.success) {
+                    setPassSuccess(true);
+                    setTimeout(() => {
+                      setPassSuccess(false);
+                      setShowPasswordModal(false);
+                      setPassForm({ current: '', newPass: '', confirm: '' });
+                    }, 1200);
+                  } else {
+                    setPassError(res.error || 'Failed to update password.');
+                  }
                 }}
               >
                 Save New Password

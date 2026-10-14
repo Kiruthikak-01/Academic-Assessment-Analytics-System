@@ -23,6 +23,7 @@ import type {
 
 import { ClassSelectorBar } from './ClassSelectorBar';
 import { Button } from '../ui/Button';
+import { useAssessment } from '../../context/AssessmentContext';
 
 interface AssessmentHubHomeProps {
   sessions: ClassSession[];
@@ -99,6 +100,8 @@ export const AssessmentHubHome: React.FC<AssessmentHubHomeProps> = ({
   onEditAssessment,
   onReplaceAssessment,
 }) => {
+  const { setCurrentPage } = useAssessment();
+
   // Count how many assessments are validated or replaced
   const validatedCount = Object.values(statusMap).filter(
     (entry) => entry && (entry.status === 'validated' || entry.status === 'replaced')
@@ -277,6 +280,17 @@ export const AssessmentHubHome: React.FC<AssessmentHubHomeProps> = ({
               </div>
             );
           })}
+        </div>
+
+        {/* Next Module Navigation */}
+        <div className="mt-8 p-4 bg-white rounded-2xl border border-slate-200 shadow-xs flex items-center justify-end">
+          <Button
+            onClick={() => setCurrentPage('smart-evaluation')}
+            className="bg-brand-600 hover:bg-brand-700 text-white font-bold px-6 py-2.5 rounded-xl shadow-md flex items-center gap-2"
+          >
+            Next
+            <ArrowRight className="w-4 h-4 ml-1" />
+          </Button>
         </div>
       </div>
     </div>

@@ -246,9 +246,7 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
           <h2 className="text-xl sm:text-2xl font-black tracking-tight text-slate-950">
             {authMode === 'signin' ? 'Registered Staff Sign In' : 'Teacher Account Registration'}
           </h2>
-          <p className="text-xs text-amber-950/80 mt-0.5 font-semibold">
-            Outcome Based Education (OBE) • Member Assessment Portal
-          </p>
+
 
           {/* Mode Switcher Tabs */}
           <div className="mt-4 p-1 bg-amber-500/30 rounded-xl flex items-center gap-1 border border-amber-600/30">
@@ -265,7 +263,7 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
                   : 'text-slate-900 hover:text-black font-extrabold'
               }`}
             >
-              Sign In (Registered Staff)
+              Sign In
             </button>
             <button
               type="button"
@@ -280,7 +278,7 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
                   : 'text-slate-900 hover:text-black font-extrabold'
               }`}
             >
-              Sign Up (New Teacher)
+              Sign Up
             </button>
           </div>
         </div>
@@ -341,7 +339,7 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
           <form onSubmit={handleSignInSubmit} className="p-6 sm:p-7 space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
-                Official Staff Email / Staff ID *
+                Username *
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-amber-600 absolute left-3 top-3" />
@@ -353,7 +351,7 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
                     setEmail(e.target.value);
                     if (requiresSignUpAlert) setRequiresSignUpAlert(false);
                   }}
-                  placeholder="e.g. s.meenakshi@cit.edu.in or CIT-FAC-1082"
+                  placeholder="e.g. k.ramesh"
                   className="w-full pl-9 pr-4 py-2.5 text-xs font-bold bg-white border border-amber-200/90 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500"
                 />
               </div>
@@ -402,7 +400,7 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
                   </span>
                 ) : (
                   <span className="flex items-center gap-2">
-                    Sign In to Staff Portal
+                    Sign In
                     <ArrowRight className="w-4 h-4 ml-1" />
                   </span>
                 )}
@@ -427,10 +425,7 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
         ) : (
           /* ── SIGN UP FORM ── */
           <form onSubmit={handleSignUpSubmit} className="p-6 sm:p-7 space-y-3">
-            <div className="bg-amber-50 border border-amber-200 p-2.5 rounded-xl text-[11px] text-amber-900 font-semibold flex items-center gap-2">
-              <Database className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>Registered teachers are permanently stored in the backend SQLite database.</span>
-            </div>
+
 
             <div>
               <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1">
@@ -577,7 +572,7 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
                 ) : (
                   <span className="flex items-center gap-2">
                     <UserPlus className="w-4 h-4 mr-1" />
-                    Register Teacher in Database
+                    Register
                   </span>
                 )}
               </Button>
@@ -682,3 +677,4 @@ export const StaffLoginScreen: React.FC<StaffLoginScreenProps> = ({ onLogin }) =
     </div>
   );
 };
+

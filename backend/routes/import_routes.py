@@ -453,9 +453,10 @@ def get_status():
 
 
 # ---------------------------------------------------------------------------
-# GET /api/import/validated-data  — Member 3 API
+# GET /api/import/validated-data  — Member 3 API (also available as /api/import/member3-data)
 # ---------------------------------------------------------------------------
 @import_bp.route('/validated-data', methods=['GET'])
+@import_bp.route('/member3-data', methods=['GET'])
 def get_validated_data():
     """
     Member 3 API: returns clean validated CO-wise data.

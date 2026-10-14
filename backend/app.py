@@ -15,6 +15,9 @@ from routes.auth_routes import auth_bp
 def create_app() -> Flask:
     app = Flask(__name__)
 
+    # Ensure database tables and initial staff seeds exist
+    init_db()
+
     # CORS: allow Vite dev server
     CORS(app, resources={r"/api/*": {"origins": "*"}})
 

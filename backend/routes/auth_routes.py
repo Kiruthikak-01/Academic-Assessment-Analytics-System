@@ -3,6 +3,7 @@ auth_routes.py — Authentication and Staff Management API
 Provides strictly registered staff authentication, sign-up, and follow-up database tracking.
 """
 import json
+import re
 import sqlite3
 from flask import Blueprint, request, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -276,11 +277,13 @@ def update_staff(user_id):
                     s_year = parts[0].strip()
                     s_sec = parts[1].replace('Sec', '').replace('Section', '').strip() or 'A'
                 acad_year = sub.get('academicYear', '2025-2026')
+                year_match = re.search(r'\d+', str(s_year))
+                student_year_val = int(year_match.group()) if year_match else 3
                 db.execute(
                     """INSERT OR IGNORE INTO class_sessions
-                       (subject_code, subject_name, academic_year, student_year, section, department, faculty_name, faculty_email)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                    (s_code, s_name, acad_year, s_year, s_sec, department, name, existing['email'])
+                       (subject_code, subject_name, academic_year, student_year, section, department, faculty_name)
+                       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                    (s_code, s_name, acad_year, student_year_val, s_sec, department, name)
                 )
 
     db.execute(

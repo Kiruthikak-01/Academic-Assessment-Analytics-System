@@ -212,9 +212,9 @@ def check_student_matching(
 
     for reg in sorted(extra_in_upload):
         issues.append(ValidationIssue(
-            issue_type='WARNING',
+            issue_type='ERROR',
             code='UNKNOWN_REGISTER_NO',
-            message=f"Register number '{reg}' is in the uploaded file and will be automatically enrolled in this class upon confirmation.",
+            message=f"Register number '{reg}' is not on the official class roster. Remove this row or verify the register number before importing. (Unregistered students are not allowed per Rule 1.)",
             register_no=reg,
             field='register_no'
         ))

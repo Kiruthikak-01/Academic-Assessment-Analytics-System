@@ -138,3 +138,18 @@ def add_students(session_id: int):
     db.commit()
     db.close()
     return jsonify({'message': f'Added {len(students)} students to session {session_id}'}), 201
+
+
+@class_bp.route('/sessions/<int:session_id>', methods=['DELETE'])
+def delete_session(session_id: int):
+    """Delete a class session and its associated data (cascades via foreign keys)."""
+    db = get_db()
+    session = db.execute("SELECT id FROM class_sessions WHERE id=?", (session_id,)).fetchone()
+    if not session:
+        db.close()
+        return jsonify({'error': 'Session not found'}), 404
+    db.execute("DELETE FROM class_sessions WHERE id=?", (session_id,))
+    db.commit()
+    db.close()
+    return jsonify({'message': f'Session {session_id} deleted successfully.'}), 200
+

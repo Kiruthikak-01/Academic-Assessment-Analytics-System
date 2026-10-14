@@ -400,149 +400,250 @@ export const validateAndMatchStudents = (
 };
 
 /**
- * Generate ONE Consolidated Excel (.xlsx) Workbook containing 9 Organized Sheets
+ * Generate ONE Consolidated Excel (.xlsx) Workbook containing 7 Organized Sheets
+ * Matching the reference format: Summary, CO_Attainment, PO_Attainment, PSO_Attainment, Student_CO, Test_Wise, CO_PO_Mapping
  */
 export const generateConsolidatedExcelWorkbook = (output: ConsolidatedCalculationOutput): void => {
   const wb = XLSX.utils.book_new();
+  const copoMatrix = output.weightsConfig.copoMatrix || {};
 
-  // SHEET 1: Final Student Results
-  const studentResultsData = output.studentResults.map(s => ({
+  // Helper: set column widths on a worksheet
+  const setColWidths = (ws: XLSX.WorkSheet, widths: number[]) => {
+    ws['!cols'] = widths.map(w => ({ wch: w }));
+  };
+
+  // ═══════════════════════════════════════════════════════════════
+  // SHEET 1: Summary
+  // ═══════════════════════════════════════════════════════════════
+  const summaryRows: any[][] = [
+    ['OBE Attainment Report — Consolidated Summary'],
+    [],
+    ['Course Code', output.courseSetup.courseCode],
+    ['Course Name', output.courseSetup.courseName],
+    ['Department', output.courseSetup.department],
+    ['Programme', output.courseSetup.programme],
+    ['Semester', output.courseSetup.semester],
+    ['Section', output.courseSetup.section],
+    ['Academic Year', output.courseSetup.academicYear],
+    ['Faculty Name', output.courseSetup.facultyName],
+    ['Number of Students', output.studentResults.length],
+    ['Generated At', output.calculatedAt],
+    [],
+    ['Direct Weight', `${output.weightsConfig.directWeightPercentage}%`],
+    ['Indirect Weight', `${output.weightsConfig.indirectWeightPercentage}%`],
+    ['CO Cutoff %', `${output.weightsConfig.coCutoffPercentage}%`],
+    ['M1 Internal Weight', output.weightsConfig.midsem1InternalWeight],
+    ['M2 Internal Weight', output.weightsConfig.midsem2InternalWeight],
+    ['Assignment Internal Weight', output.weightsConfig.assignmentInternalWeight],
+    [],
+    ['CO Attainment Summary'],
+    ['CO ID', 'Description', 'Direct Attainment %', 'Indirect Attainment %', 'Final Attainment %', 'Final Level (0-3)'],
+    ...output.coAttainments.map(c => [
+      c.coId, c.coDescription, c.directAttainmentPercentage, c.indirectAttainmentPercentage,
+      c.finalAttainmentPercentage, c.finalAttainmentLevel
+    ]),
+    [],
+    ['PO/PSO Attainment Summary'],
+    ['Outcome', 'Name', 'Category', 'Attainment Level', 'Rating'],
+    ...(output.poAttainments || []).map(p => [
+      p.poId, p.poName, p.category, p.attainmentLevel, p.levelRating
+    ])
+  ];
+  const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+  setColWidths(wsSummary, [25, 40, 20, 20, 20, 18]);
+  XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
+
+  // ═══════════════════════════════════════════════════════════════
+  // SHEET 2: CO_Attainment
+  // ═══════════════════════════════════════════════════════════════
+  const coAttainmentData = output.coAttainments.map(c => ({
+    'CO ID': c.coId,
+    'Description': c.coDescription,
+    'M1 Attainment %': c.m1AttainmentPercentage,
+    'M1 Level': c.m1AttainmentLevel,
+    'M2 Attainment %': c.m2AttainmentPercentage,
+    'M2 Level': c.m2AttainmentLevel,
+    'Assignment Attainment %': c.assignmentAttainmentPercentage,
+    'Assignment Level': c.assignmentAttainmentLevel,
+    'Semester Attainment %': c.semesterAttainmentPercentage,
+    'Semester Level': c.semesterAttainmentLevel,
+    'Direct Attainment %': c.directAttainmentPercentage,
+    'Direct Level': c.directAttainmentLevel,
+    'Indirect Weighted Avg': c.indirectWeightedAvg,
+    'Indirect Attainment %': c.indirectAttainmentPercentage,
+    'Indirect Level': c.indirectAttainmentLevel,
+    'Final Attainment %': c.finalAttainmentPercentage,
+    'Final Attainment Level (0-3)': c.finalAttainmentLevel,
+  }));
+  const wsCO = XLSX.utils.json_to_sheet(coAttainmentData);
+  setColWidths(wsCO, [8, 45, 16, 10, 16, 10, 20, 16, 20, 14, 18, 12, 18, 20, 14, 18, 22]);
+  XLSX.utils.book_append_sheet(wb, wsCO, 'CO_Attainment');
+
+  // ═══════════════════════════════════════════════════════════════
+  // SHEET 3: PO_Attainment
+  // ═══════════════════════════════════════════════════════════════
+  const poOnly = (output.poAttainments || []).filter(p => p.category === 'PO');
+  const poAttainmentData = poOnly.map(p => {
+    // Calculate direct and indirect attainment components for POs
+    let directWeightedSum = 0;
+    let indirectWeightedSum = 0;
+    let sumWeights = 0;
+
+    output.coAttainments.forEach(co => {
+      const weight = copoMatrix[co.coId]?.[p.poId] || 0;
+      if (weight > 0) {
+        const directCOLevel = (co.directAttainmentPercentage / 100) * 3;
+        const indirectCOLevel = (co.indirectAttainmentPercentage / 100) * 3;
+        directWeightedSum += directCOLevel * weight;
+        indirectWeightedSum += indirectCOLevel * weight;
+        sumWeights += weight;
+      }
+    });
+
+    const directAtt = sumWeights > 0 ? Math.round((directWeightedSum / sumWeights) * 100) / 100 : 0;
+    const indirectAtt = sumWeights > 0 ? Math.round((indirectWeightedSum / sumWeights) * 100) / 100 : 0;
+
+    return {
+      'PO ID': p.poId,
+      'PO Name': p.poName,
+      'Description': p.poName,
+      'Direct Attainment': directAtt,
+      'Indirect Attainment': indirectAtt,
+      'Final Attainment': p.attainmentLevel,
+    };
+  });
+  const wsPO = XLSX.utils.json_to_sheet(poAttainmentData);
+  setColWidths(wsPO, [8, 20, 45, 18, 18, 16]);
+  XLSX.utils.book_append_sheet(wb, wsPO, 'PO_Attainment');
+
+  // ═══════════════════════════════════════════════════════════════
+  // SHEET 4: PSO_Attainment
+  // ═══════════════════════════════════════════════════════════════
+  const psoOnly = (output.poAttainments || []).filter(p => p.category === 'PSO');
+  const psoAttainmentData = psoOnly.map(p => {
+    let directWeightedSum = 0;
+    let indirectWeightedSum = 0;
+    let sumWeights = 0;
+
+    output.coAttainments.forEach(co => {
+      const weight = copoMatrix[co.coId]?.[p.poId] || 0;
+      if (weight > 0) {
+        const directCOLevel = (co.directAttainmentPercentage / 100) * 3;
+        const indirectCOLevel = (co.indirectAttainmentPercentage / 100) * 3;
+        directWeightedSum += directCOLevel * weight;
+        indirectWeightedSum += indirectCOLevel * weight;
+        sumWeights += weight;
+      }
+    });
+
+    const directAtt = sumWeights > 0 ? Math.round((directWeightedSum / sumWeights) * 100) / 100 : 0;
+    const indirectAtt = sumWeights > 0 ? Math.round((indirectWeightedSum / sumWeights) * 100) / 100 : 0;
+
+    return {
+      'PSO ID': p.poId,
+      'PSO Name': p.poName,
+      'Description': p.poName,
+      'Direct Attainment': directAtt,
+      'Indirect Attainment': indirectAtt,
+      'Final Attainment': p.attainmentLevel,
+    };
+  });
+  const wsPSO = XLSX.utils.json_to_sheet(psoAttainmentData);
+  setColWidths(wsPSO, [10, 25, 45, 18, 18, 16]);
+  XLSX.utils.book_append_sheet(wb, wsPSO, 'PSO_Attainment');
+
+  // ═══════════════════════════════════════════════════════════════
+  // SHEET 5: Student_CO — per-student CO scores
+  // ═══════════════════════════════════════════════════════════════
+  const cosList = output.coAttainments.map(c => c.coId);
+  const studentCOData = output.studentResults.map(s => {
+    const row: Record<string, any> = {
+      'Register Number': s.registerNumber,
+      'Student Name': s.studentName,
+      'Internal (40)': s.internal40Score,
+      'Semester (60)': s.semester60Score,
+      'Final Mark (100)': s.final100Mark,
+      'Grade': s.grade,
+      'Status': s.status,
+    };
+    cosList.forEach(coId => {
+      const coScore = s.coScores[coId];
+      if (coScore) {
+        row[`${coId} Obtained`] = coScore.obtained;
+        row[`${coId} Max`] = coScore.max;
+        row[`${coId} %`] = coScore.percentage;
+      } else {
+        row[`${coId} Obtained`] = 0;
+        row[`${coId} Max`] = 0;
+        row[`${coId} %`] = 0;
+      }
+    });
+    return row;
+  });
+  const wsStudentCO = XLSX.utils.json_to_sheet(studentCOData);
+  const scWidths = [18, 22, 12, 12, 16, 8, 8];
+  cosList.forEach(() => scWidths.push(12, 10, 10));
+  setColWidths(wsStudentCO, scWidths);
+  XLSX.utils.book_append_sheet(wb, wsStudentCO, 'Student_CO');
+
+  // ═══════════════════════════════════════════════════════════════
+  // SHEET 6: Test_Wise — marks breakdown per test type
+  // ═══════════════════════════════════════════════════════════════
+  const testWiseData = output.studentResults.map(s => ({
     'Register Number': s.registerNumber,
     'Student Name': s.studentName,
-    'M1 Raw (100)': s.m1Raw,
+    'M1 Raw': s.m1Raw,
     'M1 Converted (12)': s.m1Converted,
-    'M2 Raw (100)': s.m2Raw,
+    'M2 Raw': s.m2Raw,
     'M2 Converted (12)': s.m2Converted,
-    'Assignment Raw (10)': s.assignmentRaw,
+    'Assignment Raw': s.assignmentRaw,
     'Assignment Converted (16)': s.assignmentConverted,
-    'Internal Score (40)': s.internal40Score,
+    'Internal Total (40)': s.internal40Score,
     'Semester Raw (100)': s.semesterRaw,
-    'Semester Score (60)': s.semester60Score,
+    'Semester Converted (60)': s.semester60Score,
     'Final Mark (100)': s.final100Mark,
     'Grade': s.grade,
-    'Status': s.status
+    'Status': s.status,
   }));
-  const wsStudent = XLSX.utils.json_to_sheet(studentResultsData);
-  XLSX.utils.book_append_sheet(wb, wsStudent, 'Final Student Results');
+  const wsTestWise = XLSX.utils.json_to_sheet(testWiseData);
+  setColWidths(wsTestWise, [18, 22, 10, 16, 10, 16, 14, 22, 16, 16, 20, 16, 8, 8]);
+  XLSX.utils.book_append_sheet(wb, wsTestWise, 'Test_Wise');
 
-  // SHEET 2: M1 CO Analysis
-  const m1COData = output.coAttainments.map(c => ({
-    'Course Outcome': c.coId,
-    'Students Above Cutoff (>=50%)': c.m1StudentsAboveCutoff,
-    'Total Students': c.totalResponses,
-    'Attainment %': `${c.m1AttainmentPercentage}%`,
-    'CO Attainment Level': c.m1AttainmentLevel
-  }));
-  const wsM1 = XLSX.utils.json_to_sheet(m1COData);
-  XLSX.utils.book_append_sheet(wb, wsM1, 'M1 CO Analysis');
-
-  // SHEET 3: M2 CO Analysis
-  const m2COData = output.coAttainments.map(c => ({
-    'Course Outcome': c.coId,
-    'Students Above Cutoff (>=50%)': c.m2StudentsAboveCutoff,
-    'Total Students': c.totalResponses,
-    'Attainment %': `${c.m2AttainmentPercentage}%`,
-    'CO Attainment Level': c.m2AttainmentLevel
-  }));
-  const wsM2 = XLSX.utils.json_to_sheet(m2COData);
-  XLSX.utils.book_append_sheet(wb, wsM2, 'M2 CO Analysis');
-
-  // SHEET 4: Assignment CO Analysis
-  const assignCOData = output.coAttainments.map(c => ({
-    'Course Outcome': c.coId,
-    'Students Above Cutoff (>=50%)': c.assignmentStudentsAboveCutoff,
-    'Total Students': c.totalResponses,
-    'Attainment %': `${c.assignmentAttainmentPercentage}%`,
-    'CO Attainment Level': c.assignmentAttainmentLevel
-  }));
-  const wsAssign = XLSX.utils.json_to_sheet(assignCOData);
-  XLSX.utils.book_append_sheet(wb, wsAssign, 'Assignment CO Analysis');
-
-  // SHEET 5: Semester CO Analysis
-  const semCOData = output.coAttainments.map(c => ({
-    'Course Outcome': c.coId,
-    'Students Above Cutoff (>=50%)': c.semesterStudentsAboveCutoff,
-    'Total Students': c.totalResponses,
-    'Attainment %': `${c.semesterAttainmentPercentage}%`,
-    'CO Attainment Level': c.semesterAttainmentLevel
-  }));
-  const wsSem = XLSX.utils.json_to_sheet(semCOData);
-  XLSX.utils.book_append_sheet(wb, wsSem, 'Semester CO Analysis');
-
-  // SHEET 6: Direct CO Attainment
-  const directCOData = output.coAttainments.map(c => ({
-    'Course Outcome': c.coId,
-    'Midsem 1 %': `${c.m1AttainmentPercentage}%`,
-    'Midsem 2 %': `${c.m2AttainmentPercentage}%`,
-    'Assignments %': `${c.assignmentAttainmentPercentage}%`,
-    'Semester Exam %': `${c.semesterAttainmentPercentage}%`,
-    'Direct CO Attainment %': `${c.directAttainmentPercentage}%`,
-    'Direct CO Level (0-3)': c.directAttainmentLevel
-  }));
-  const wsDirect = XLSX.utils.json_to_sheet(directCOData);
-  XLSX.utils.book_append_sheet(wb, wsDirect, 'Direct CO');
-
-  // SHEET 7: Indirect CO Attainment
-  const indirectCOData = output.coAttainments.map(c => ({
-    'Course Outcome': c.coId,
-    'Weak (1)': c.weakCount,
-    'Medium (2)': c.mediumCount,
-    'Strong (3)': c.strongCount,
-    'Total Survey Responses': c.totalResponses,
-    'Weighted Avg Rating (out of 3)': c.indirectWeightedAvg,
-    'Indirect CO Attainment %': `${c.indirectAttainmentPercentage}%`,
-    'Indirect CO Level (0-3)': c.indirectAttainmentLevel
-  }));
-  const wsIndirect = XLSX.utils.json_to_sheet(indirectCOData);
-  XLSX.utils.book_append_sheet(wb, wsIndirect, 'Indirect CO');
-
-  // SHEET 8: Final CO Attainment (80% Direct + 20% Indirect)
-  const finalCOData = output.coAttainments.map(c => ({
-    'Course Outcome': c.coId,
-    'Direct CO %': `${c.directAttainmentPercentage}%`,
-    'Direct Weight': '80%',
-    'Indirect CO %': `${c.indirectAttainmentPercentage}%`,
-    'Indirect Weight': '20%',
-    'Final CO Attainment %': `${c.finalAttainmentPercentage}%`,
-    'Final CO Attainment Level (0-3)': c.finalAttainmentLevel
-  }));
-  const wsFinal = XLSX.utils.json_to_sheet(finalCOData);
-  XLSX.utils.book_append_sheet(wb, wsFinal, 'Final CO');
-
-  // SHEET 9: CO-PO / PSO Correlation Matrix
-  const copoMatrix = output.weightsConfig.copoMatrix || {};
+  // ═══════════════════════════════════════════════════════════════
+  // SHEET 7: CO_PO_Mapping — correlation matrix
+  // ═══════════════════════════════════════════════════════════════
+  const allOutcomes = ['PO1','PO2','PO3','PO4','PO5','PO6','PO7','PO8','PO9','PO10','PO11','PO12','PSO1','PSO2','PSO3'];
   const copoData = output.coAttainments.map(c => {
     const row: Record<string, any> = {
-      'Course Outcome': c.coId,
-      'Final CO Level (0-3)': c.finalAttainmentLevel
+      'CO ID': c.coId,
+      'Final CO Level (0-3)': c.finalAttainmentLevel,
     };
     const coMatrix = copoMatrix[c.coId] || {};
-    ['PO1','PO2','PO3','PO4','PO5','PO6','PO7','PO8','PO9','PO10','PO11','PO12','PSO1','PSO2','PSO3'].forEach(p => {
+    allOutcomes.forEach(p => {
       row[p] = coMatrix[p] ?? 0;
     });
     return row;
   });
-  const wsCopo = XLSX.utils.json_to_sheet(copoData);
-  XLSX.utils.book_append_sheet(wb, wsCopo, 'CO-PO Matrix');
 
-  // SHEET 10: Final PO & PSO Attainment Summary
-  if (output.poAttainments && output.poAttainments.length > 0) {
-    const poAttainmentData = output.poAttainments.map(p => ({
-      'Outcome ID': p.poId,
-      'Outcome Description': p.poName,
-      'Category': p.category,
-      'Correlated COs Count': p.totalCorrelatedCOs,
-      'Average Correlation Weight': p.averageCorrelation,
-      'Attainment Level (0-3.0)': p.attainmentLevel,
-      'Attainment %': `${p.attainmentPercentage}%`,
-      'Rating': p.levelRating
-    }));
-    const wsPO = XLSX.utils.json_to_sheet(poAttainmentData);
-    XLSX.utils.book_append_sheet(wb, wsPO, 'PO-PSO Attainment Summary');
-  }
+  // Add PO/PSO attainment row at the bottom
+  const attainmentRow: Record<string, any> = {
+    'CO ID': 'Attainment',
+    'Final CO Level (0-3)': '',
+  };
+  allOutcomes.forEach(p => {
+    const found = (output.poAttainments || []).find(po => po.poId === p);
+    attainmentRow[p] = found ? found.attainmentLevel : 0;
+  });
+  copoData.push(attainmentRow);
+
+  const wsCopo = XLSX.utils.json_to_sheet(copoData);
+  const copoWidths = [10, 20];
+  allOutcomes.forEach(() => copoWidths.push(8));
+  setColWidths(wsCopo, copoWidths);
+  XLSX.utils.book_append_sheet(wb, wsCopo, 'CO_PO_Mapping');
 
   // Generate binary output and download file
-  const fileName = `MarkFlow_${output.courseSetup.courseCode}_Consolidated_Assessment_${new Date().toISOString().split('T')[0]}.xlsx`;
+  const fileName = `OBE_Report_${output.courseSetup.courseCode}_${output.courseSetup.academicYear}_${new Date().toISOString().split('T')[0]}.xlsx`;
   XLSX.writeFile(wb, fileName);
 };
 

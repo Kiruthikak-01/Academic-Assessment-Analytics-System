@@ -51,6 +51,7 @@ import {
   downloadSingleMasterSampleFile
 } from '../services/excelService';
 import { runConsolidatedCalculation } from '../services/calculationService';
+import { useAssessment } from '../context/AssessmentContext';
 
 type StepNumber = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 
@@ -91,6 +92,7 @@ const initialWeights: CalculationWeightsConfig = {
 };
 
 export const ExcelWorkflowPage: React.FC = () => {
+  const { setConsolidatedOutput } = useAssessment();
   const [currentStep, setCurrentStep] = useState<StepNumber>(1);
 
   // Form State
@@ -195,6 +197,7 @@ export const ExcelWorkflowPage: React.FC = () => {
       masterRegs
     );
     setCalculationResult(output);
+    setConsolidatedOutput(output);
     setCurrentStep(7);
   };
 

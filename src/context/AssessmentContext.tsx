@@ -3,6 +3,7 @@ import { Student, HistoryRecord } from '../types/assessment';
 import { AssessmentConfig } from '../types/config';
 import { storageService } from '../services/storageService';
 import type { ClassSession } from '../types/importHub';
+import type { ConsolidatedCalculationOutput } from '../types/excelWorkflow';
 
 export type NavigationPage = 
   | 'staff-academic-hub'
@@ -33,6 +34,8 @@ interface AssessmentContextType {
   setActiveCalcStudent: (student: Student | null) => void;
   activeSession: ClassSession | null;
   setActiveSession: (session: ClassSession | null) => void;
+  consolidatedOutput: ConsolidatedCalculationOutput | null;
+  setConsolidatedOutput: (output: ConsolidatedCalculationOutput | null) => void;
   // Actions
   addHistoryRecord: (record: HistoryRecord) => void;
   deleteHistoryRecord: (id: string) => void;
@@ -54,6 +57,7 @@ export const AssessmentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [selectedRecord, setSelectedRecord] = useState<HistoryRecord | null>(null);
   const [activeCalcStudent, setActiveCalcStudent] = useState<Student | null>(null);
   const [activeSession, setActiveSession] = useState<ClassSession | null>(null);
+  const [consolidatedOutput, setConsolidatedOutput] = useState<ConsolidatedCalculationOutput | null>(null);
 
   useEffect(() => {
     setHistory(storageService.getHistory());
@@ -115,6 +119,8 @@ export const AssessmentProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setActiveCalcStudent,
         activeSession,
         setActiveSession,
+        consolidatedOutput,
+        setConsolidatedOutput,
         addHistoryRecord,
         deleteHistoryRecord,
         addOrUpdateStudent,
